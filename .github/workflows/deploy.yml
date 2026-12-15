@@ -57,7 +57,7 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
           SSH_SERVER_DIR: ${{ secrets.SSH_SERVER_DIR }}
-          SSH_PORT: ${{ vars.SSH_PORT || '5022' }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
           SITE_URL: ${{ vars.SITE_URL }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
