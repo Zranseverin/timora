@@ -1,16 +1,87 @@
-﻿import { useState } from 'react'
+﻿import { getProfile, login } from './api'
+import { clearSession, readSession } from './session'
+import { useEffect, useState } from 'react'
+import background from '../assets/eleves.png'
 import { AuthCard, EmailField, PasswordField, SubmitButton } from './auth-ui'
 
 export default function Login() {
   const [message, setMessage] = useState('')
 
-  function submit(event) {
+  const [session, setSession] = useState(readSession)
+  const [user, setUser] = useState(null)
+  const [pending, setPending] = useState(false)
+
+  function logout(reason = '') {
+    clearSession()
+    setSession(null)
+    setUser(null)
+    setMessage(reason)
+  }
+
+  useEffect(() => {
+    if (!session) return
+    const timer = setTimeout(() => logout('Session expirée. Veuillez vous reconnecter.'), session.expiresAt - Date.now())
+    return () => clearTimeout(timer)
+  }, [session])
+
+  useEffect(() => {
+    if (!session || user) return
+    const controller = new AbortController()
+    getProfile(controller.signal)
+      .then(profile => {
+        if (!controller.signal.aborted) setUser(profile)
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        if ([401, 403].includes(error.status)) logout('Veuillez vous reconnecter.')
+        else setMessage('Impossible de charger le profil. Rechargez la page pour réessayer.')
+      })
+    return () => controller.abort()
+  }, [session, user])
+
+  async function submit(event) {
     event.preventDefault()
-    setMessage('Mode démonstration. La connexion sera disponible une fois le service activé.')
+    if (pending) return
+    const { email, password } = event.currentTarget.elements
+    setPending(true)
+    setMessage('')
+    try {
+      const result = await login(email.value, password.value)
+      setUser(result.user)
+      setSession(result.session)
+    } catch (error) {
+      setMessage([400, 401, 403].includes(error.status)
+        ? 'Connexion refusée. Vérifiez votre adresse email et votre mot de passe.'
+        : 'Connexion impossible. Veuillez réessayer dans quelques instants.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  if (session) {
+    return (
+      <AuthCard background={background} title="Mon profil" description={user?.name_compet}>
+        <title>Mon profil | TIMORA</title>
+        {user ? (
+          <dl className="mt-4 grid gap-2">
+            <dt className="font-semibold">Adresse email</dt>
+            <dd>{user.email}</dd>
+            <dt className="font-semibold">Rôle</dt>
+            <dd>{user.role?.libelle || 'Non renseigné'}</dd>
+            <dt className="font-semibold">Établissement</dt>
+            <dd>{user.etablissement?.nom || 'Non renseigné'}</dd>
+          </dl>
+        ) : <p role="status">{message || 'Chargement du profil…'}</p>}
+        <button type="button" onClick={() => logout()} className="mt-5 min-h-12 w-full cursor-pointer rounded-xl bg-[#2005ad] font-semibold text-white hover:bg-indigo-900">
+          Se déconnecter
+        </button>
+      </AuthCard>
+    )
   }
 
   return (
     <AuthCard
+      background={background}
       title="Espace établissement"
       description="TIMORA génère automatiquement les emplois du temps de votre collège ou lycée en tenant compte des disponibilités des enseignants, des salles et des groupes d’élèves."
     >
@@ -25,8 +96,8 @@ export default function Login() {
         <a href="/password-oublier" className="mt-2 ml-auto flex min-h-11 w-fit items-center text-[#2107ae] hover:underline">
           Mot de passe oublié ?
         </a>
-        <SubmitButton>Se connecter</SubmitButton>
-        <p role="status" className="text-center leading-6 text-indigo-900 not-empty:mt-4">{message}</p>
+        <SubmitButton disabled={pending}>{pending ? 'Connexion en cours…' : 'Se connecter'}</SubmitButton>
+        <p role="status" className="text-center leading-6 text-red-700 not-empty:mt-4">{message}</p>
       </form>
     </AuthCard>
   )

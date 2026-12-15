@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import background from '../assets/lycee.png'
 import { AuthCard, BackToLogin, EmailField, SubmitButton } from './auth-ui'
 
 export default function ForgotPassword() {
@@ -11,6 +12,7 @@ export default function ForgotPassword() {
 
   return (
     <AuthCard
+      background={background}
       title="Mot de passe oublié ?"
       description="Saisissez l’adresse email associée à votre compte TIMORA pour demander un lien de réinitialisation."
     >
