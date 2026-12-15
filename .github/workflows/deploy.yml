@@ -1,0 +1,126 @@
+name: Déploiement SSH TIMORA
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Simuler le transfert sans modifier le serveur
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-ssh-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: ${{ github.ref_name }}
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Vérifier et compiler TIMORA
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run build
+          test -s dist/index.html
+          # Accès direct aux pages React sur un hébergement statique.
+          for route in login password-oublier reset-password; do
+            mkdir -p "dist/$route"
+            cp dist/index.html "dist/$route/index.html"
+          done
+          printf '%s\n' "$GITHUB_SHA" > dist/deployment-version.txt
+
+      - name: Transférer le site avec rsync
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_SERVER_DIR: ${{ secrets.SSH_SERVER_DIR }}
+          SSH_PORT: ${{ vars.SSH_PORT || '5022' }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          for key in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_SERVER_DIR SITE_URL; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Paramètre manquant — $key"
+              exit 1
+            fi
+          done
+          [[ "$SITE_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]]
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$SSH_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$SSH_PORT > 0 && 10#$SSH_PORT < 65536 ))
+          [[ "$SSH_SERVER_DIR" =~ ^(/[a-zA-Z0-9_.-]+)+/?$ ]]
+          [[ "$SSH_SERVER_DIR/" != *'/../'* && "$SSH_SERVER_DIR/" != *'/./'* ]]
+          target="${SSH_SERVER_DIR%/}/"
+          command -v rsync
+          umask 077
+          work=$(mktemp -d)
+          trap 'ssh-agent -k >/dev/null 2>&1 || true; rm -f "$work/key" "$work/hosts" "$work/askpass"; rmdir "$work"' EXIT
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$work/hosts"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$work/key"
+          cat > "$work/askpass" <<'EOF'
+          #!/bin/sh
+          printf '%s\n' "$SSH_PASSPHRASE"
+          EOF
+          chmod 700 "$work/askpass"
+          eval "$(ssh-agent -s)"
+          SSH_ASKPASS="$work/askpass" SSH_ASKPASS_REQUIRE=force DISPLAY=:0 ssh-add "$work/key" </dev/null
+          unset SSH_PRIVATE_KEY SSH_PASSPHRASE
+          umask 022
+          remote="$SSH_USER@$SSH_HOST"
+          transport=(ssh -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/hosts")
+          "${transport[@]}" "$remote" "test -d '$target' && test -w '$target' && command -v rsync"
+          export RSYNC_RSH="${transport[*]}"
+          options=(-rtz --checksum --timeout=120 --itemize-changes --omit-dir-times)
+          if [[ "$DRY_RUN" == true ]]; then options+=(--dry-run); fi
+          rsync "${options[@]}" --exclude='index.html' --exclude='/deployment-version.txt' dist/ "$remote:$target"
+          rsync "${options[@]}" --include='*/' --include='index.html' --exclude='*' dist/ "$remote:$target"
+          rsync "${options[@]}" dist/deployment-version.txt "$remote:$target"
+          if [[ "$DRY_RUN" == true ]]; then
+            echo "Simulation terminée sans transfert." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Vérifier la version en ligne
+        if: github.event_name == 'push' || !inputs.dry_run
+        shell: bash
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if version=$(curl -fsSL --proto '=https' --proto-redir '=https' --max-time 30 \
+              -H 'Cache-Control: no-cache' "${SITE_URL%/}/deployment-version.txt?run=$GITHUB_RUN_ID&attempt=$attempt") &&
+              [[ "$version" == "$GITHUB_SHA" ]]; then
+              echo "Version vérifiée — $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Version inattendue. Vérifier SITE_URL, SSH_SERVER_DIR et le cache du site."
+          exit 1
