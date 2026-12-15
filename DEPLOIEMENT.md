@@ -13,7 +13,7 @@ Dans **Settings → Environments**, créer `dev` et `main`. Utiliser deux destin
 | Secret | SSH_PRIVATE_KEY | Clé privée multiligne dont la clé publique est autorisée sur le serveur |
 | Secret | SSH_PASSPHRASE | Phrase secrète de la clé, facultative |
 | Secret | SSH_SERVER_DIR | Chemin absolu du dossier web existant, par exemple `/home/timora/public_html/` |
-| Variable | SSH_PORT | Port SSH, par défaut `5022` |
+| Variable | SSH_PORT | Port SSH, par défaut `22` |
 | Variable | SITE_URL | Origine HTTPS publique, par exemple `https://dev.exemple.fr`, sans sous-dossier |
 
 Le compte SSH doit pouvoir écrire dans le dossier cible et exécuter rsync. Le site doit servir les fichiers index.html des répertoires. Le workflow prépare les trois routes React pour permettre leur ouverture directe. Il remplace les fichiers de même nom et conserve les anciens fichiers absents du nouveau build.
