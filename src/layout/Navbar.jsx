@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Menu, Moon, Search, Sun } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Moon, Search, Sun } from 'lucide-react'
 
 const sections = {
   dashboard: 'Tableau de bord',
@@ -9,10 +9,31 @@ const sections = {
   config: 'Configuration de l’école',
 }
 
+function profilePhoto(user) {
+  const value = user.photo_url || user.photo || user.avatar_url || user.avatar
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const url = new URL(value, new URL(import.meta.env.VITE_API_URL, window.location.origin).origin)
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : null
+  } catch {
+    return null
+  }
+}
+
 export default function Navbar({ user, logout, toggleMenu, dark, toggleTheme }) {
   const [query, setQuery] = useState('')
+  const [failedPhoto, setFailedPhoto] = useState(null)
   const name = user.name_compet || user.email
   const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')
+  const photo = profilePhoto(user)
+  const avatar = (
+    <span className="avatar overflow-hidden" aria-hidden="true">
+      {photo && photo !== failedPhoto ? (
+        <img src={photo} alt="" referrerPolicy="no-referrer" className="size-11 object-cover"
+          onError={() => setFailedPhoto(photo)} />
+      ) : initials}
+    </span>
+  )
   const role = user.role?.libelle
   const school = user.etablissement?.nom || 'Mon établissement'
   const results = Object.entries(sections).filter(([, title]) =>
@@ -42,13 +63,24 @@ export default function Navbar({ user, logout, toggleMenu, dark, toggleTheme }) 
         <strong>Notifications · Démonstration</strong>
         <p>8 séances à placer manuellement</p><p>2 enseignants sans disponibilités</p>
       </div>
-      <button className="flex min-w-11 items-center gap-2 text-left lg:min-w-13" aria-label="Mon profil" popoverTarget="profile">
-        <span className="avatar">{initials}</span>
-        <span className="hidden min-w-0 truncate lg:block">{name}<small className="block truncate">{role}</small></span>
+      <button className="profile-trigger flex items-center gap-2 text-left" aria-label="Mon profil" popoverTarget="profile">
+        {avatar}
+        <span className="hidden min-w-0 truncate font-semibold lg:block">{name}<small className="block truncate font-normal">{role}</small></span>
+        <ChevronDown aria-hidden="true" />
       </button>
       <div popover="auto" id="profile">
-        <strong>{name}</strong><p>{user.email}</p><p>{role}</p><p>{school}</p>
-        <button className="action" onClick={() => logout()}>Se déconnecter</button>
+        <div className="flex items-center gap-3">
+          {avatar}
+          <div className="min-w-0">
+            <strong>{name}</strong>
+            <div className="text-sm">{role}</div>
+          </div>
+        </div>
+        <div className="profile-details">
+          <div>{user.email}</div>
+          <div>{school}</div>
+        </div>
+        <button onClick={() => logout()}><LogOut aria-hidden="true" />Se déconnecter</button>
       </div>
     </header>
   )
