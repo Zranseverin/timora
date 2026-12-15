@@ -1,4 +1,5 @@
-﻿import { getProfile, login } from './api'
+﻿import Layout from '../layout/Layout'
+import { getProfile, login } from './api'
 import { clearSession, readSession } from './session'
 import { useEffect, useState } from 'react'
 import background from '../assets/eleves.png'
@@ -10,6 +11,20 @@ export default function Login() {
   const [session, setSession] = useState(readSession)
   const [user, setUser] = useState(null)
   const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    function syncRoute() {
+      const path = window.location.pathname.replace(/\/$/, '')
+      if (session && user && path !== '/dashboard') {
+        window.history.replaceState(null, '', '/dashboard')
+      } else if (!session && path === '/dashboard') {
+        window.history.replaceState(null, '', '/login')
+      }
+    }
+    syncRoute()
+    window.addEventListener('popstate', syncRoute)
+    return () => window.removeEventListener('popstate', syncRoute)
+  }, [session, user])
 
   function logout(reason = '') {
     clearSession()
@@ -58,20 +73,12 @@ export default function Login() {
     }
   }
 
+  if (session && user) return <Layout user={user} logout={logout} />
   if (session) {
     return (
-      <AuthCard background={background} title="Mon profil" description={user?.name_compet}>
+      <AuthCard background={background} title="Mon profil">
         <title>Mon profil | TIMORA</title>
-        {user ? (
-          <dl className="mt-4 grid gap-2">
-            <dt className="font-semibold">Adresse email</dt>
-            <dd>{user.email}</dd>
-            <dt className="font-semibold">Rôle</dt>
-            <dd>{user.role?.libelle || 'Non renseigné'}</dd>
-            <dt className="font-semibold">Établissement</dt>
-            <dd>{user.etablissement?.nom || 'Non renseigné'}</dd>
-          </dl>
-        ) : <p role="status">{message || 'Chargement du profil…'}</p>}
+        <p role="status">{message || 'Chargement du profil…'}</p>
         <button type="button" onClick={() => logout()} className="mt-5 min-h-12 w-full cursor-pointer rounded-xl bg-[#2005ad] font-semibold text-white hover:bg-indigo-900">
           Se déconnecter
         </button>

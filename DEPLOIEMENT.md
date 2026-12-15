@@ -16,7 +16,7 @@ Dans **Settings → Environments**, créer `dev` et `main`. Utiliser deux destin
 | Variable | SSH_PORT | Port SSH, par défaut `22` |
 | Variable | SITE_URL | Origine HTTPS publique, par exemple `https://dev.exemple.fr`, sans sous-dossier |
 
-Le compte SSH doit pouvoir écrire dans le dossier cible et exécuter rsync. Le site doit servir les fichiers index.html des répertoires. Le workflow prépare les trois routes React pour permettre leur ouverture directe. Il remplace les fichiers de même nom et conserve les anciens fichiers absents du nouveau build.
+Le compte SSH doit pouvoir écrire dans le dossier cible et exécuter rsync. Le site doit servir les fichiers index.html des répertoires. Le workflow prépare les quatre routes React pour permettre leur ouverture directe. Il remplace les fichiers de même nom et conserve les anciens fichiers absents du nouveau build.
 
 À chaque exécution, SSH accepte la première clé présentée sans vérifier au préalable l’identité du serveur. Il refuse les changements de clé uniquement pendant cette même exécution.
 
