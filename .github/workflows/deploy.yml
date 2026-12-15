@@ -56,14 +56,13 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_SERVER_DIR: ${{ secrets.SSH_SERVER_DIR }}
           SSH_PORT: ${{ vars.SSH_PORT || '5022' }}
           SITE_URL: ${{ vars.SITE_URL }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           set -euo pipefail
-          for key in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_SERVER_DIR SITE_URL; do
+          for key in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_SERVER_DIR SITE_URL; do
             if [[ -z "${!key}" ]]; then
               echo "::error::Paramètre manquant — $key"
               exit 1
@@ -81,7 +80,6 @@ jobs:
           umask 077
           work=$(mktemp -d)
           trap 'ssh-agent -k >/dev/null 2>&1 || true; rm -f "$work/key" "$work/hosts" "$work/askpass"; rmdir "$work"' EXIT
-          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$work/hosts"
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$work/key"
           cat > "$work/askpass" <<'EOF'
           #!/bin/sh
@@ -94,7 +92,7 @@ jobs:
           umask 022
           remote="$SSH_USER@$SSH_HOST"
           transport=(ssh -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20
-            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/hosts")
+            -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$work/hosts")
           "${transport[@]}" "$remote" "test -d '$target' && test -w '$target' && command -v rsync"
           export RSYNC_RSH="${transport[*]}"
           options=(-rtz --checksum --timeout=120 --itemize-changes --omit-dir-times)
