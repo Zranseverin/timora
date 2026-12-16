@@ -106,6 +106,9 @@ export default function Login() {
         <SubmitButton disabled={pending}>{pending ? 'Connexion en cours…' : 'Se connecter'}</SubmitButton>
         <p role="status" className="text-center leading-6 text-red-700 not-empty:mt-4">{message}</p>
       </form>
+      <a href="/inscription" className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-indigo-200 font-semibold text-[#2107ae] hover:bg-indigo-50">
+        Inscrire mon établissement
+      </a>
     </AuthCard>
   )
 }

@@ -2,7 +2,7 @@
 import logo from '../assets/Tomora.png'
 
 const field = 'mt-2 h-12 w-full rounded-md border border-slate-300 bg-[#eaf2ff] px-4 text-base text-slate-950 focus:outline-2 focus:outline-[#2007ac]'
-export function AuthCard({ title, description, background, children }) {
+export function AuthCard({ title, description, background, children, wide = false }) {
   return (
     <main className={`isolate flex min-h-dvh flex-col bg-white sm:bg-[#f3f5fc] text-sm text-slate-700 sm:p-6 ${background ? 'px-3 py-5 [&>section]:rounded-xl [&>section]:shadow-2xl' : ''}`}>
       {background && (
@@ -10,7 +10,7 @@ export function AuthCard({ title, description, background, children }) {
           <img src={background} alt="" className="size-full scale-105 object-cover opacity-80 blur-[3px]" />
         </div>
       )}
-      <section className="m-auto w-full min-w-0 max-w-md bg-white px-5 py-6 wrap-anywhere min-[375px]:px-8 sm:rounded-xl sm:px-10 sm:py-9 sm:shadow-xl sm:shadow-indigo-950/10 [@media(max-height:800px)]:py-5">
+      <section className={`m-auto w-full min-w-0 ${wide ? 'max-w-7xl' : 'max-w-md'} bg-white px-5 py-6 wrap-anywhere min-[375px]:px-8 sm:rounded-xl sm:px-10 sm:py-9 sm:shadow-xl sm:shadow-indigo-950/10 [@media(max-height:800px)]:py-5`}>
         <header>
           {/* Le fichier carré contient de larges marges autour du logo. */}
           <div className="relative mx-auto aspect-[152/48] w-30 max-w-full overflow-hidden sm:w-38">
