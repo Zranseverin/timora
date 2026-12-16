@@ -13,7 +13,7 @@ const lists = [
   ...areas,
   ['civilite', 'Civilité', 'civilites'],
   ['ville', 'Ville', 'villes'],
-  ['ecole_name_id', 'Établissement', 'ecole-names'],
+  ['etablissement_type', 'Type', 'etablissement-types'],
 ]
 const style = 'mt-2 block h-12 w-full rounded-md border border-slate-300 bg-[#eaf2ff] px-3 text-base font-normal text-slate-950 focus:outline-2 focus:outline-indigo-700 disabled:bg-slate-100 disabled:text-slate-500'
 
@@ -42,7 +42,7 @@ function Section({ index, step, children }) {
 }
 
 function payload(form, school) {
-  const etablissement = { etablissement_type: Number(school.etablissement_type), logo: null }
+  const etablissement = { ecole_name_id: Number(school.ecole_name_id), etablissement_type: Number(school.etablissement_type), logo: null }
   const user = { photo: null }
   for (const [key, raw] of new FormData(form)) {
     if (key === 'confirmation') continue
@@ -76,7 +76,9 @@ export default function Register() {
   const [error, setError] = useState('')
   const [school, setSchool] = useState(null)
   const [schoolId, setSchoolId] = useState('')
-  const selected = options.ecole_name_id?.find(item => String(item.id) === schoolId)
+  const [type, setType] = useState('')
+  const [schools, setSchools] = useState()
+  const selected = schools?.find(item => String(item.ecole_name_id) === schoolId)
   const cities = options.ville?.filter(city => city.commune == null || String(city.commune) === location.commune)
 
   useEffect(() => {
@@ -94,6 +96,21 @@ export default function Register() {
     }
     return () => controller.abort()
   }, [attempt])
+
+  useEffect(() => {
+    if (!type) return
+    const controller = new AbortController()
+    const { signal } = controller
+    api.get('auth/registre/etablissements/?etablissement_type=' + encodeURIComponent(type), { auth: false, signal })
+      .then(items => {
+        if (!Array.isArray(items)) throw new Error('Liste invalide')
+        if (!signal.aborted) setSchools(items)
+      })
+      .catch(() => {
+        if (!signal.aborted) setSchools(null)
+      })
+    return () => controller.abort()
+  }, [type, attempt])
 
   function selectArea(index, value) {
     const next = { ...location, [areas[index][0]]: value }
@@ -130,13 +147,22 @@ export default function Register() {
     setPending(true)
     setError('')
     try {
-      const result = await api.post('auth/registre/', data, { auth: false })
-      if (!result?.etablissement?.ecole_name?.libelle) throw new Error()
-      setSchool(result.etablissement)
+      const result = await api.post('auth/registre/', data, { auth: false, headers: { Accept: 'application/json' } })
+      if (result?.etablissement?.id == null && result?.user?.id == null) {
+        setError('Réponse inattendue. Vérifiez si vous pouvez vous connecter avant de renouveler la demande.')
+        return
+      }
+      setSchool(result.etablissement?.ecole_name?.libelle || selected.nom)
       window.scrollTo(0, 0)
     } catch (err) {
-      const details = err.status < 500 && typeof err.data === 'object' && messages(err.data)
-      setError(details || 'Impossible d’envoyer la demande. Veuillez réessayer.')
+      if (err.status >= 500) {
+        setError(`Erreur du serveur (HTTP ${err.status}). Vérifiez si votre compte existe avant de réessayer.`)
+      } else if (err.status) {
+        const details = typeof err.data === 'object' && messages(err.data)
+        setError(`Demande refusée (HTTP ${err.status}). ${details || 'Vérifiez les informations saisies.'}`)
+      } else {
+        setError('Aucune confirmation reçue. Vérifiez votre connexion et essayez de vous connecter avant de renvoyer la demande.')
+      }
     } finally {
       setPending(false)
     }
@@ -144,7 +170,7 @@ export default function Register() {
 
   if (school) return (
     <AuthCard background={background} title="Demande envoyée">
-      <p role="status">Votre demande d’inscription pour <strong>{school.ecole_name.libelle}</strong> a bien été enregistrée.</p>
+      <p role="status">Votre demande d’inscription pour <strong>{school}</strong> a bien été enregistrée.</p>
       <BackToLogin />
     </AuthCard>
   )
@@ -173,12 +199,20 @@ export default function Register() {
       }}>
         <fieldset disabled={pending} className="min-w-0">
           <Section index={0} step={step}>
-            <Field label="Établissement" name="etablissement.ecole_name_id" required
-              value={schoolId} onChange={e => setSchoolId(e.target.value)} disabled={!options.ecole_name_id?.length}>
-              <option value="">{options.ecole_name_id === null ? 'Indisponible' : !options.ecole_name_id
-                ? 'Chargement…' : options.ecole_name_id.length ? 'Choisir un établissement' : 'Aucun établissement disponible'}</option>
-              {options.ecole_name_id?.map(item => (
-                <option key={item.id} value={item.id}>{item.libelle}</option>
+            <Field label="Type d’établissement" required value={type} onChange={e => {
+              setType(e.target.value)
+              setSchoolId('')
+              setSchools(undefined)
+            }}>
+              <option value="">Choisir un type</option>
+              {options.etablissement_type?.map(item => <option key={item.id} value={item.id}>{item.libelle}</option>)}
+            </Field>
+            <Field label="Établissement" required
+              value={schoolId} onChange={e => setSchoolId(e.target.value)} disabled={!schools?.length}>
+              <option value="">{!type ? 'Choisir d’abord un type' : schools === null ? 'Indisponible' : !schools
+                ? 'Chargement…' : schools.length ? 'Choisir un établissement' : 'Aucun établissement disponible'}</option>
+              {schools?.map(item => (
+                <option key={item.ecole_name_id} value={item.ecole_name_id}>{item.nom}</option>
               ))}
             </Field>
             <Field label="Téléphone" name="etablissement.telephone" type="tel" />
@@ -217,13 +251,13 @@ export default function Register() {
             <div><PasswordField id="new-password" name="user.password" autoComplete="new-password" label="Créer un mot de passe" /></div>
             <div><PasswordField id="confirm-password" name="confirmation" autoComplete="new-password" label="Confirmer le mot de passe" /></div>
           </Section>
-          {Object.values(options).includes(null) && (
+          {(schools === null || Object.values(options).includes(null)) && (
             <p role="alert" className="mt-4 text-red-700">Certaines listes sont indisponibles.{' '}
               <button type="button" className="min-h-11 cursor-pointer underline" onClick={() => setAttempt(attempt + 1)}>Réessayer</button>
             </p>
           )}
           <p role="alert" className="whitespace-pre-line text-red-700 not-empty:mt-4">{error}</p>
-          <SubmitButton disabled={pending || !options.ecole_name_id?.length}>
+          <SubmitButton disabled={pending || !schools?.length}>
             {step < steps.length - 1 ? 'Suivant' : pending ? 'Envoi en cours…' : 'Envoyer la demande'}
           </SubmitButton>
           {step > 0 && (
