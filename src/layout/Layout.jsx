@@ -4,7 +4,7 @@ import Sidebar from './Sidebar'
 import Dashboard from './Dashboard'
 import './layout.css'
 
-export default function Layout({ user, logout }) {
+export default function Layout({ user, onProfileChange, logout }) {
   const [compact, setCompact] = useState(false)
   const [dark, setDark] = useState(false)
   const drawer = useRef(null)
@@ -23,7 +23,7 @@ export default function Layout({ user, logout }) {
         <Sidebar logout={logout} close={() => drawer.current.close()} />
       </dialog>
       <div className="min-w-0">
-        <Navbar {...{ user, logout, toggleMenu, dark }} toggleTheme={() => setDark(!dark)} />
+        <Navbar {...{ user, onProfileChange, logout, toggleMenu, dark }} toggleTheme={() => setDark(!dark)} />
         <Dashboard />
       </div>
     </div>

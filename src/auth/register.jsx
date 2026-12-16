@@ -156,7 +156,9 @@ export default function Register() {
       window.scrollTo(0, 0)
     } catch (err) {
       if (err.status >= 500) {
-        setError(`Erreur du serveur (HTTP ${err.status}). Vérifiez si votre compte existe avant de réessayer.`)
+        const incident = err.data?.incident
+        const reference = /^[a-f0-9]{32}$/i.test(incident) ? ` Référence à transmettre au support : ${incident}` : ''
+        setError(`Erreur du serveur (HTTP ${err.status}). Vérifiez si votre compte existe avant de réessayer.${reference}`)
       } else if (err.status) {
         const details = typeof err.data === 'object' && messages(err.data)
         setError(`Demande refusée (HTTP ${err.status}). ${details || 'Vérifiez les informations saisies.'}`)

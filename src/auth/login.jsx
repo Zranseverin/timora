@@ -73,7 +73,7 @@ export default function Login() {
     }
   }
 
-  if (session && user) return <Layout user={user} logout={logout} />
+  if (session && user) return <Layout user={user} onProfileChange={setUser} logout={logout} />
   if (session) {
     return (
       <AuthCard background={background} title="Mon profil">
