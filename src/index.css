@@ -1,1 +1,12 @@
 ﻿@import "tailwindcss";
+
+.school-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  height: 48px;
+}
+
+.school-control > button {
+  display: grid;
+  place-items: center;
+}

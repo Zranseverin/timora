@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react'
 import background from '../assets/eleves.png'
 import api from '../services/apiService'
+import SchoolPicker from './SchoolPicker'
 import { AuthCard, BackToLogin, PasswordField, SubmitButton } from './auth-ui'
 
 const areas = [
@@ -209,14 +210,8 @@ export default function Register() {
               <option value="">Choisir un type</option>
               {options.etablissement_type?.map(item => <option key={item.id} value={item.id}>{item.libelle}</option>)}
             </Field>
-            <Field label="Établissement" required
-              value={schoolId} onChange={e => setSchoolId(e.target.value)} disabled={!schools?.length}>
-              <option value="">{!type ? 'Choisir d’abord un type' : schools === null ? 'Indisponible' : !schools
-                ? 'Chargement…' : schools.length ? 'Choisir un établissement' : 'Aucun établissement disponible'}</option>
-              {schools?.map(item => (
-                <option key={item.ecole_name_id} value={item.ecole_name_id}>{item.nom}</option>
-              ))}
-            </Field>
+            <SchoolPicker key={type} type={type} schools={schools} selected={selected}
+              onSelect={id => { setSchoolId(id); setError('') }} />
             <Field label="Téléphone" name="etablissement.telephone" type="tel" />
             <Field label="Email" name="etablissement.email" type="email" />
           </Section>
@@ -259,7 +254,7 @@ export default function Register() {
             </p>
           )}
           <p role="alert" className="whitespace-pre-line text-red-700 not-empty:mt-4">{error}</p>
-          <SubmitButton disabled={pending || !schools?.length}>
+          <SubmitButton disabled={pending || !selected}>
             {step < steps.length - 1 ? 'Suivant' : pending ? 'Envoi en cours…' : 'Envoyer la demande'}
           </SubmitButton>
           {step > 0 && (
