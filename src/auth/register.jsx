@@ -178,10 +178,9 @@ export default function Register() {
               <option value="">{options.ecole_name_id === null ? 'Indisponible' : !options.ecole_name_id
                 ? 'Chargement…' : options.ecole_name_id.length ? 'Choisir un établissement' : 'Aucun établissement disponible'}</option>
               {options.ecole_name_id?.map(item => (
-                <option key={item.id} value={item.id}>{item.libelle} — {item.code_dsps || item.code}</option>
+                <option key={item.id} value={item.id}>{item.libelle}</option>
               ))}
             </Field>
-            <Field label="Code DSPS" readOnly value={selected?.code_dsps ?? ''} placeholder="Renseigné automatiquement" />
             <Field label="Téléphone" name="etablissement.telephone" type="tel" />
             <Field label="Email" name="etablissement.email" type="email" />
           </Section>
