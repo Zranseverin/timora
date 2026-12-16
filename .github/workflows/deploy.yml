@@ -36,8 +36,11 @@ jobs:
 
       - name: Vérifier et compiler TIMORA
         shell: bash
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: |
           set -euo pipefail
+          : "${VITE_API_URL:?Variable GitHub Actions VITE_API_URL manquante}"
           npm ci --no-audit --no-fund
           npm run lint
           npm run build
