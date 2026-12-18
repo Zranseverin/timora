@@ -1,0 +1,290 @@
+﻿import { useEffect, useState } from 'react'
+import { CalendarDays, Printer } from 'lucide-react'
+import api from '../services/apiService'
+import { message, useResource } from './school'
+import ResourceState from './ResourceState'
+import Hours from './Hours'
+import Unplaced from './Unplaced'
+import { gridRows } from './gridRows'
+import WeeklyHours, { HoursReference } from './WeeklyHours.jsx'
+import { formatMinutes, levelFor, suggest } from './weeklyHours'
+import { courseRange, readEnds, sciencePeriods } from './courseTime'
+import Catalog from './matieres'
+import './planner.css'
+
+const days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']
+const halves = days.flatMap(jour => ['matin', 'apres_midi'].map(periode => ({ jour, periode })))
+  .filter(({ jour, periode }) => jour !== 'mercredi' || periode !== 'apres_midi')
+const toggle = (items, id) => items.includes(id) ? items.filter(x => x !== id) : [...items, id]
+const schedulePath = 'emplois-du-temps/'
+
+function TeacherSettings({ teacher, groups, changed, pending, hours }) {
+  const catalog = useResource('matieres/')
+  const assignment = useResource('affectations/' + teacher.id + '/')
+  const availability = useResource('disponibilites/' + teacher.id + '/')
+  if (!assignment.data || !availability.data) return <>
+    <ResourceState resource={assignment} /><ResourceState resource={availability} />
+  </>
+  const ids = teacher.matieres_ids ?? [teacher.matiere_id]
+  const subjects = ids.map(id => catalog.data?.find(item => item.id === id) ?? { id, libelle: 'Matière ' + id })
+  return <><ResourceState resource={catalog} /><SettingsForm subjects={subjects} catalogReady={!!catalog.data} {...{ teacher, groups, changed, pending, hours }} initial={assignment.data} slots={availability.data} /></>
+}
+
+function SettingsForm({ subjects, catalogReady, teacher, groups, changed, pending, initial, slots, hours }) {
+  const [classes, setClasses] = useState(initial.classes_ids ?? [])
+  const [hasDetails, setHasDetails] = useState(Boolean(initial.volumes?.length))
+  const [manualHours, setManualHours] = useState(initial.heures_hebdomadaires ?? 0)
+  const [detailed, setDetailed] = useState(hasDetails || (!initial.heures_hebdomadaires && !classes.length))
+  const [draft, setDraft] = useState(initial.volumes ?? [])
+  const selected = classes.map(id => groups.find(g => g.id === id)).filter(Boolean)
+  const rows = selected.flatMap(group => subjects.map(subject => {
+    const existing = draft.find(r => r.classe_id === group.id && r.matiere_id === subject.id)
+    if (existing) return existing
+    const serie = draft.find(r => r.classe_id === group.id)?.serie ?? levelFor(group)
+    const savedClass = initial.volumes?.some(r => r.classe_id === group.id)
+    const { minutes, quinzaine } = savedClass ? { minutes: 0, quinzaine: 0 } : suggest(subject, serie)
+    return { classe_id: group.id, matiere_id: subject.id, minutes, quinzaine, serie }
+  }))
+  const volumes = rows.filter(r => r.minutes || r.quinzaine)
+  const [free, setFree] = useState(slots.jour_libre ?? '')
+  const [available, setAvailable] = useState(() => halves.flatMap(({ jour, periode }, i) =>
+    slots.disponibilites == null || slots.disponibilites.some(s => s.jour === jour && s.periode === periode) ? [i] : []))
+  const [notice, setNotice] = useState('')
+  const temporary = teacher.statut === 'vacataire'
+  async function save(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    if (detailed && (!catalogReady || !classes.length || classes.some(id => !volumes.some(v => v.classe_id === id)))) {
+      return setNotice('Choisissez au moins une classe et renseignez ses heures pour au moins une matière.')
+    }
+    pending(true)
+    let partial = false
+    try {
+      await api.patch('affectations/' + teacher.id + '/', {
+        classes_ids: classes, duree_seance: Number(fields.get('duration')),
+        ...(detailed ? { volumes } : { heures_hebdomadaires: Number(fields.get('hours')),
+          ...(hasDetails ? { volumes: [] } : {}) }),
+      })
+      setHasDetails(detailed)
+      partial = true
+      changed(true)
+      await api.patch('disponibilites/' + teacher.id + '/', {
+        jour_libre: free || null,
+        ...(temporary && { disponibilites: available.map(i => halves[i]) }),
+      })
+      changed(false)
+      setNotice('Affectations et disponibilités enregistrées.')
+    } catch (err) {
+      setNotice((partial ? 'Affectations enregistrées. Échec des disponibilités. ' : '') + message(err))
+    } finally { pending(false) }
+  }
+  function dirty() {
+    setNotice('')
+    changed(true)
+  }
+  return <form onSubmit={save} onChange={dirty}>
+    <label>Répartition des heures / semaine
+      <select value={detailed ? 'detail' : 'total'} onChange={e => setDetailed(e.target.value === 'detail')}>
+        <option value="total">Total à répartir</option>
+        <option value="detail">Par classe et matière</option>
+      </select>
+    </label>
+    <HoursReference />
+    <div className="grid grid-cols-2 gap-2">
+      {!detailed && <label>Heures / semaine<input required type="number" min="0" max="120" name="hours"
+        value={manualHours} onChange={e => setManualHours(e.target.value)} /></label>}
+      <label>Durée<select name="duration" defaultValue={initial.duree_seance ?? 1}>
+        <option value="1">1 h</option><option value="2">2 h</option>
+      </select></label>
+    </div>
+    <fieldset><legend>Classes</legend>
+      {groups.map(g => <button type="button" key={g.id} aria-pressed={classes.includes(g.id)}
+        onClick={() => { dirty(); setClasses(toggle(classes, g.id)) }}>{g.libelle}</button>)}
+      {!groups.length && <a href="#classes">Créer une classe</a>}
+    </fieldset>
+    {detailed && catalogReady && <WeeklyHours groups={selected} subjects={subjects} rows={rows}
+      continuousHours={hours && sciencePeriods(hours).length > 0}
+      onChange={next => { dirty(); setDraft(next) }} />}
+    <label>Jour libre<select value={free} onChange={e => setFree(e.target.value)}>
+      <option value="">Aucun</option>{days.map(day => <option key={day}>{day}</option>)}
+    </select></label>
+    {temporary && <fieldset><legend>Demi-journées disponibles</legend>
+      <p>Mercredi après-midi réservé au sport et aux interclasses.</p>
+      {halves.map(({ jour, periode }, i) => <button key={i} type="button" disabled={free === jour}
+        aria-pressed={free !== jour && available.includes(i)}
+        onClick={() => { dirty(); setAvailable(toggle(available, i)) }}>
+        {jour} {periode === 'matin' ? 'matin' : 'après-midi'}
+      </button>)}
+      {!available.length && <p>Aucun cours ne pourra être placé.</p>}
+    </fieldset>}
+    <button className="action mt-3">Enregistrer les affectations</button>
+    <p role="status">{notice}</p>
+  </form>
+}
+
+function ScienceCell({ lesson }) {
+  return <div className="science-diagonal">
+    <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path d="M0 0H100V100Z" fill="var(--soft)" />
+      <path d="M0 0L100 100" stroke="currentColor" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+    </svg>
+    {lesson.pair.map(part => <div key={part.debut} className="science-part">
+      <b title={part.matiere}>{/svt|s\.v\.t|vie|naturelles/i.test(part.matiere) ? 'SVT' : 'PC'}</b>
+      <span>{part.classe}</span>
+      <span>{part.enseignant}</span>
+      <time>{courseRange(part.debut, { [part.debut]: part.fin })}</time>
+      {part.quinzaine && <span>Par quinzaine</span>}
+    </div>)}
+  </div>
+}
+
+function Grid({ ends, result, staff, groups }) {
+  const { horaires, seances, non_placees } = result
+  const times = horaires.debut_cours.split(',').map(t => t.trim().slice(0, 5))
+  const subjects = [...new Set(seances.map(s => s.matiere))]
+  const morning = horaires.nombre_cours_matin
+  const rows = gridRows(times, ends, morning, seances, days, horaires.pauses)
+  const conflicts = seances.filter(s => {
+    const start = times.indexOf(s.debut.slice(0, 5))
+    return s.jour.toLowerCase() === 'mercredi' && start >= 0 && start + s.duree > morning
+  })
+  return <>
+    {conflicts.length > 0 && <div role="alert" className="plan-warning">
+      Le serveur a placé des cours pendant les activités du mercredi. Cours à reprogrammer
+      <ul>{conflicts.map((s, i) => <li key={i}>{s.debut} · {s.classe} · {s.matiere} · {s.enseignant}</li>)}</ul>
+    </div>}
+    <Unplaced warnings={non_placees} staff={staff} groups={groups} hours={horaires} />
+    <div className="my-4 overflow-x-auto" tabIndex={0} aria-label="Grille hebdomadaire">
+      <table>
+        <thead><tr><th>Heure</th>{days.map(d => <th key={d}>{d}</th>)}</tr></thead>
+        <tbody>{rows.map(({ time, end, labelSpan, period, afterBreak, cells, pause, activitySpan }) => pause ?
+          <tr key={time} className="recess">
+            <th scope="row">{courseRange(time, { [time]: end })}</th>
+            <td colSpan={days.length}>Récréation</td>
+          </tr> : <tr key={time} className={afterBreak ? 'after-break' : ''}>
+          {labelSpan > 0 && <th scope="row" rowSpan={labelSpan}>{courseRange(time, ends)}</th>}
+          {days.map(day => {
+            if (day === 'mercredi' && period >= morning) {
+              return activitySpan && <td key={day} rowSpan={activitySpan}
+                className="bg-[var(--soft)] text-center text-[var(--accent)]">
+                <b>Activités</b><br />Sport et interclasses
+              </td>
+            }
+            const cell = cells[day]
+            if (cell === null) return null
+            if (!cell) return <td key={day} />
+            const paired = cell.entries.length === 1 && cell.entries[0].lesson.pair
+            return <td key={day} rowSpan={cell.until - cell.first + 1} className={paired ? 'science-cell' : undefined}>
+              {cell.entries.map(({ lesson: s, start, end }) => s.pair && ['6EME', '5EME', '4EME'].includes(s.niveau ?? groups.find(g => g.id === s.classe_id)?.niveau)
+                ? <ScienceCell lesson={s} key={s.classe_id + '-' + start} /> : s.pair ?
+                <div className="science-block" key={s.classe_id + '-' + start}>
+                  <b>{s.classe} · 3 h{s.quinzaine && ' par quinzaine'}</b>
+                  {s.pair.map(part => <div className="lesson p-1" key={part.debut}
+                    style={{ '--tone': (subjects.indexOf(part.matiere) * 137 + 210) % 360 }}>
+                    <b>{part.matiere}</b>{part.enseignant}
+                    <small className="block">{courseRange(part.debut, { [part.debut]: part.fin })}</small>
+                  </div>)}
+                </div> : <div key={s.classe_id + '-' + s.enseignant_id + '-' + start}
+                className="lesson p-1" style={{ '--tone': (subjects.indexOf(s.matiere) * 137 + 210) % 360 }}>
+                <b>{s.matiere}</b>{s.classe} · {s.enseignant}
+                <small className="block">{courseRange(start, { [start]: end })}{s.quinzaine && ' par quinzaine'}</small>
+              </div>)}
+            </td>
+          })}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <b>{formatMinutes(seances.filter(s => !conflicts.includes(s)).reduce((n, s) =>
+      n + (s.minutes ?? s.duree * 60) / (s.quinzaine ? 2 : 1), 0))} placées par semaine en moyenne</b>
+  </>
+}
+
+function Planning({ account }) {
+  const staff = useResource('enseignants/')
+  const groups = useResource('classes/')
+  const hours = useResource('horaires-cours/')
+  const ends = readEnds(account, hours.data)
+  const [view, setView] = useState('')
+  const grid = useResource(schedulePath + view)
+  const [teacherId, setTeacherId] = useState('')
+  const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const teacher = staff.data?.find(t => String(t.id) === teacherId)
+  async function generate() {
+    if (!confirm('Générer la semaine pour tout l’établissement et remplacer la grille précédente ?')) return
+    setBusy(true)
+    try {
+      const result = await api.post(schedulePath + 'generer/')
+      if (view) setView('')
+      else grid.update(result)
+      setNotice('Grille enregistrée.')
+      document.getElementById('grille')?.scrollIntoView({ block: 'start' })
+    } catch (err) { setNotice(message(err)) }
+    finally { setBusy(false) }
+  }
+  return <div className="plan-columns">
+    <article>
+      <h2>Horaires</h2>
+      {hours.data && <p>{hours.data.debut_cours.split(',').map(start => courseRange(start, ends)).join(' · ')}</p>}
+      <a href="#horaires">{hours.data ? 'Consulter ou modifier les horaires' : 'Configurer les horaires'}</a>
+      <fieldset disabled={busy} className="plan-settings">
+        <h2 className="mt-5">Affectations</h2>
+        <ResourceState resource={staff} /><ResourceState resource={groups} />
+        <label>Enseignant<select value={teacherId} onChange={e => {
+          if (!dirty || confirm('Abandonner les modifications non enregistrées ?')) {
+            setDirty(false)
+            setTeacherId(e.target.value)
+          }
+        }}>
+          <option value="">Choisir un enseignant</option>
+          {staff.data?.map(t => <option key={t.id} value={t.id}>{t.name_compet} · {t.statut}</option>)}
+        </select></label>
+        <a href="/enseignants">Gérer les enseignants et leurs matières</a>
+        {teacher && groups.data && <TeacherSettings key={teacher.id} teacher={teacher} groups={groups.data} hours={hours.data}
+          pending={setBusy} changed={value => { setDirty(value); if (!value) grid.retry() }} />}
+      </fieldset>
+      <p role="status" className="mt-3">{notice}</p>
+      {dirty && <p>Enregistrez vos modifications avant de générer.</p>}
+      <button className="action primary mt-3 w-full gap-2" disabled={busy || dirty || grid.loading || !hours.data}
+        onClick={generate}><CalendarDays /> Générer la grille</button>
+    </article>
+    <article id="grille">
+      <h2>Grille hebdomadaire</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <select aria-label="Afficher la grille de" value={view} disabled={busy} onChange={e => setView(e.target.value)}>
+          <option value="">Tout l’établissement</option>
+          <optgroup label="Classes">{groups.data?.map(g => <option key={g.id} value={'classes/' + g.id + '/'}>{g.libelle}</option>)}</optgroup>
+          <optgroup label="Enseignants">{staff.data?.map(t => <option key={t.id} value={'enseignants/' + t.id + '/'}>{t.name_compet}</option>)}</optgroup>
+        </select>
+        <button className="action gap-2" disabled={!grid.data} onClick={() => window.print()}><Printer /> Imprimer</button>
+      </div>
+      {grid.error?.status === 404 ? <p>Aucune grille disponible.</p> :
+        grid.error?.status === 409 ? <p>Les paramètres ont changé. Relancez la génération.</p> : <ResourceState resource={grid} />}
+      {grid.data && <Grid ends={readEnds(account, grid.data.horaires)} result={grid.data} staff={staff.data ?? []} groups={groups.data ?? []} />}
+    </article>
+  </div>
+}
+
+export default function Planner({ account }) {
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const sync = () => setHash(location.hash)
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+  const tab = ['#matieres', '#classes', '#horaires'].includes(hash) ? hash : '#parametres'
+  useEffect(() => {
+    if (hash === '#grille') document.getElementById('grille')?.scrollIntoView()
+  }, [hash])
+  return <main className="planner">
+    <h1 className="mb-5">Emploi du temps</h1>
+    <div id="parametres" className="mb-4 flex flex-wrap gap-2 scroll-mt-24 print:hidden" role="group" aria-label="Configuration">
+      <a href="#parametres" aria-current={tab === '#parametres' ? 'page' : undefined}>Emploi du temps</a>
+      <a id="horaires" className="scroll-mt-24" href="#horaires" aria-current={tab === '#horaires' ? 'page' : undefined}>Horaires</a>
+      <a id="matieres" className="scroll-mt-24" href="#matieres" aria-current={tab === '#matieres' ? 'page' : undefined}>Matières</a>
+      <a id="classes" className="scroll-mt-24" href="#classes" aria-current={tab === '#classes' ? 'page' : undefined}>Classes</a>
+    </div>
+    {tab === '#parametres' ? <Planning account={account} /> : tab === '#horaires' ? <Hours account={account} /> : <Catalog key={tab} account={account} classes={tab === '#classes'} />}
+  </main>
+}

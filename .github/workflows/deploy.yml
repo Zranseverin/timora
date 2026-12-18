@@ -46,7 +46,7 @@ jobs:
           npm run build
           test -s dist/index.html
           # Accès direct aux pages React sur un hébergement statique.
-          for route in login inscription password-oublier reset-password dashboard; do
+          for route in login inscription password-oublier reset-password dashboard profil utilisateurs enseignants emploi-du-temps; do
             mkdir -p "dist/$route"
             cp dist/index.html "dist/$route/index.html"
           done

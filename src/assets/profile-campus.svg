@@ -1,0 +1,21 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 174" fill="none">
+  <circle cx="271" cy="80" r="50" fill="#ff9944"/>
+  <path fill="#8c85ff" opacity=".38" d="M0 174Q64 86 155 119T380 83V174Z"/>
+  <g stroke="#b9b9ff" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M69 174V105H310V174" fill="#3f32c2"/>
+    <path d="M60 105L82 79H292L318 105Z" fill="#7366ee"/>
+    <path d="M147 174V80L189 50L231 80V174" fill="#4c40d6"/>
+    <path d="M135 88L189 47L243 88H135Z" fill="#7669ed"/>
+    <path d="M189 47V16"/>
+    <path fill="#ff9944" stroke="none" d="M190 16H221L213 24L221 32H190Z"/>
+    <circle cx="189" cy="71" r="10" fill="#f4f5ff"/>
+    <path d="M189 64V71L194 74" stroke="#29189f"/>
+    <path d="M170 174V139A19 19 0 0 1 208 139V174M189 121V174" fill="#251888"/>
+    <path d="M144 97H234M70 138H147M231 138H310"/>
+    <path id="windows" fill="#241887" d="M82 114h11v15H82zM103 114h11v15h-11zM124 114h11v15h-11z"/>
+    <use href="#windows" y="32"/><use href="#windows" x="162"/><use href="#windows" x="162" y="32"/>
+    <g id="tree"><ellipse cx="54" cy="127" rx="16" ry="32" fill="#675be6"/><path d="M54 174V116M54 141l9-10M54 132l-8-9"/></g>
+    <use href="#tree" x="275" y="-6"/>
+    <path d="M90 45q7-5 14 3q4-9 13-8M302 42q6-5 13 3q4-8 12-7"/>
+  </g>
+</svg>

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { CloudUpload, FolderOpen } from 'lucide-react'
 import api from '../services/apiService'
 
 export default function ProfileForm({ user, saving, setSaving, cancel, onSave }) {
   const [email, setEmail] = useState(user.email)
   const [error, setError] = useState('')
+  const [photoName, setPhotoName] = useState('')
   const changingEmail = email.trim() !== user.email
 
   async function save(event) {
@@ -29,14 +31,19 @@ export default function ProfileForm({ user, saving, setSaving, cancel, onSave })
     setSaving(true)
     setError('')
     try {
-      const updated = await api.patch('auth/me/', data, { signal: AbortSignal.timeout(30000) })
-      if (!updated?.email || updated.id !== user.id) throw new Error()
+      const body = data.has('photo') ? data : Object.fromEntries(data)
+      const updated = await api.patch('auth/me/', body, { signal: AbortSignal.timeout(30000) })
+      if (!updated?.email || updated.id !== user.id) {
+        setError('Réponse inattendue du serveur. Rechargez votre profil pour vérifier les modifications.')
+        return
+      }
       onSave(updated)
     } catch (err) {
       const details = [400, 409].includes(err.status) && typeof err.data === 'object' &&
         Object.values(err.data || {}).flat().filter(item => typeof item === 'string').join(' ')
       setError(err.status === 401 ? 'Session expirée. Reconnectez-vous.' :
-        details || 'Modification non confirmée. Vérifiez votre connexion et votre profil.')
+        details || (err.status ? `Modification refusée par le serveur (HTTP ${err.status}).` :
+          'Modification non confirmée. Vérifiez votre connexion et votre profil.'))
     } finally {
       setSaving(false)
     }
@@ -57,9 +64,19 @@ export default function ProfileForm({ user, saving, setSaving, cancel, onSave })
         {changingEmail && <label>Mot de passe actuel pour changer d’email
           <input type="password" name="current_password" autoComplete="current-password" required />
         </label>}
-        <label className="min-w-0">Nouvelle photo
-          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" className="text-sm file:mr-2 file:cursor-pointer file:font-semibold file:text-(--accent)" />
-          <small>JPEG, PNG ou WebP · 5 Mio et 20 mégapixels maximum</small>
+        <label className="min-w-0">Ma photo de profil
+          <span className="photo-drop">
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+              onChange={event => setPhotoName(event.target.files[0]?.name ?? '')} />
+            <CloudUpload aria-hidden="true" />
+            <strong>{photoName || 'Glissez votre image ici'}</strong>
+            {photoName ? 'Image sélectionnée' : 'ou choisissez un fichier sur votre appareil'}
+            <span className="photo-browse">
+              <FolderOpen aria-hidden="true" size={21} />
+              {photoName ? 'Changer de fichier' : 'Parcourir les fichiers'}
+            </span>
+            <small>PNG, JPG ou WebP · 5 Mio et 20 mégapixels max.</small>
+          </span>
         </label>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-900">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">

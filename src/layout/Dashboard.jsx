@@ -25,7 +25,7 @@ export default function Dashboard() {
           <p>Suivez la configuration de l’école et les séances à placer avant validation.</p>
         </div>
         <div className="actions flex flex-wrap gap-2">
-          <button className="action" disabled>Régénérer</button>
+          <a className="action" href="/emploi-du-temps">Emploi du temps</a>
           <button className="action orange" disabled>Valider</button>
           <button className="action primary" popoverTarget="exports">Exporter PDF / Excel</button>
           <div popover="auto" id="exports">

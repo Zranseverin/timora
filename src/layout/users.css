@@ -1,0 +1,68 @@
+﻿.workspace .directory {
+  & .subject-chip {
+    padding: 4px 9px; background: var(--soft); color: var(--accent);
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+  }
+  & .subject-edit {
+    display: flex; align-items: center; gap: 7px; min-height: 44px;
+    color: var(--accent); font-size: 14px; font-weight: 650; text-align: left;
+    & svg {width: 17px}
+  }
+  & .subject-dialog {
+    margin: auto; width: min(540px, 94vw); height: auto; max-height: 90dvh;
+    overflow: auto; padding: clamp(16px, 3vw, 26px); border-radius: 18px;
+    background: var(--surface); color: var(--ink); text-align: left;
+    & label {cursor: pointer}
+    & label:has(:checked) {background: var(--soft); border-color: var(--accent)}
+    & input {width: 17px; height: 17px; accent-color: var(--blue)}
+  }
+  & .directory-tools {display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px}
+  & select:disabled {opacity: .55}
+  & label, & select {
+    display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding-inline: 12px;
+  }
+  & label svg {color: var(--muted)}
+  & label:focus-within {outline: 2px solid var(--accent)}
+  & .teacher-form label {
+    display: grid; gap: 5px; padding: 0; border: none; outline: none; cursor: default;
+    & input, & select {
+      width: 100%; min-width: 0; height: 44px; padding-inline: 12px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+    }
+    & :focus-visible {outline: 2px solid var(--accent)}
+  }
+  & input[type=search] {width: 100%; min-width: 0; height: 44px; outline: none}
+  & td:has(.subject-edit) {max-width: 320px}
+  & table {width: 100%; text-align: left}
+  & th, & td {padding: 13px 16px; font-weight: 500}
+  & thead {background: var(--bg); color: var(--muted); font-size: 14px}
+  & th {font-weight: 650; overflow-wrap: anywhere}
+  & tbody tr + tr {border-top: 1px solid var(--line)}
+  & .avatar {background: var(--soft); color: var(--accent)}
+  & .account-status {
+    display: inline-flex; align-items: center; gap: 7px; border-radius: 20px;
+    padding: 5px 11px; background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 650;
+    &::before {content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor}
+    &[data-active=true] {background: #dcf8ed; color: #096348}
+  }
+  @container (width < 800px) {
+    & .directory-tools {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px}
+    & tbody th {grid-column: 1/-1}
+    & .teacher-status {grid-column: 1; color: var(--muted)}
+    & td:has(.subject-edit) {grid-column: 1/-1; grid-row: 3; max-width: none}
+    & td:last-child {grid-column: 2; grid-row: 2}
+    & select {font-size: 14px; padding-inline: 5px}
+    & thead {position: absolute; clip-path: inset(50%)}
+    & table, & tbody {display: block}
+    & tbody tr {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding-block: 14px}
+    & th, & td {padding: 0}
+  }
+  @container (width < 400px) {
+    & .directory-tools {grid-template-columns: 1fr}
+  }
+}
+.workspace .teacher-form fieldset .action {
+  height: auto; white-space: normal; overflow-wrap: anywhere;
+  &[aria-pressed=true] {background: var(--soft); color: var(--accent); border-color: currentColor}
+}

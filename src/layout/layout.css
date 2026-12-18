@@ -7,6 +7,7 @@
   --muted: #585e78;
   --line: #e0e2ef;
   --soft: #edecff;
+  & .skeleton {background: var(--line); border-radius: 10px}
   --accent: var(--blue);
   --chart: #3925c9;
   --rail: 250px;
@@ -26,13 +27,6 @@
   & aside {position: sticky; top: 0; height: 100dvh}
   & dialog {height: 100dvh; max-height: none; width: min(290px, 94vw); margin: 0}
   & dialog::backdrop {background: #100c3977}
-  & dialog.account-profile {
-    margin: auto; width: min(460px, 94vw); height: auto; max-height: 92dvh;
-    background: var(--surface); color: var(--ink); border-radius: 20px;
-    padding: clamp(16px, 4vw, 28px); overflow-wrap: anywhere;
-    & .avatar {width: 64px; height: 64px; font-size: 20px}
-    & .avatar img {width: 100%; height: 100%}
-  }
   & nav {
     background: linear-gradient(165deg, #230bb4, #140861);
     color: white; height: 100%; overflow: auto; padding: 0 12px 24px;
@@ -42,13 +36,21 @@
       margin: 0 -12px 12px; padding: 0 20px; height: 76px; border-bottom: 3px solid var(--orange);
     }
     & h2 {text-transform: uppercase; letter-spacing: .09em; font-size: 12px; color: #ffb366; margin: 26px 12px 10px}
-    & a, & > button {
+    & a, & > button, & summary {
       display: flex; align-items: center; gap: 11px; width: 100%; min-height: 48px;
       margin: 3px 0; padding: 0 12px; border-radius: 12px; position: relative;
     }
-    & a:hover, & > button:hover:enabled {background: #ffffff18}
-    & a:first-of-type {background: #ffffff26}
-    & a:first-of-type::before {content: ''; position: absolute; left: -12px; width: 4px; height: 32px; border-radius: 4px; background: var(--orange)}
+    & a:hover, & > button:hover:enabled, & summary:hover {background: #ffffff18}
+    & summary {cursor: pointer; list-style: none}
+    & summary::-webkit-details-marker {display: none}
+    & .settings-menu[open] {
+      background: #0002; border-radius: 12px; padding-bottom: 4px;
+      & summary svg:last-child {transform: rotate(180deg)}
+      & a {font-size: 14px; padding-left: 24px; font-weight: 500}
+      & a svg {width: 18px; flex-shrink: 0}
+    }
+    & a[aria-current=page] {background: #ffffff26}
+    & a[aria-current=page]::before {content: ''; position: absolute; left: -12px; width: 4px; height: 32px; border-radius: 4px; background: var(--orange)}
     & button:disabled {color: #c0bdeb}
     & small, & b {margin-left: auto; border-radius: 24px; padding: 2px 8px; font-size: 12px; background: #ffffff15}
     & b {background: var(--orange); color: #261344}
@@ -59,8 +61,8 @@
     position: sticky; top: 0; z-index: 2;
     & small {color: var(--muted)}
     & b {position: absolute; top: -5px; right: -3px; border-radius: 100%; background: var(--orange); color: #241032; width: 20px; font-size: 13px}
-    & .avatar {display: grid; place-items: center; width: 44px; height: 44px; background: var(--orange); color: #201137; font-weight: bold; border-radius: 50%; text-transform: uppercase; flex: none}
   }
+  & .avatar {display: grid; place-items: center; width: 44px; height: 44px; background: var(--orange); color: #201137; font-weight: bold; border-radius: 50%; text-transform: uppercase; flex: none}
   & [popover] {
     margin: 0 auto; inset: 84px 0 auto; width: min(340px, 94vw); padding: 20px;
     max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain;
@@ -84,7 +86,7 @@
       color: var(--muted); font-size: 14px; line-height: 1.7;
       border-block: 1px solid var(--line); padding: 12px 0; margin: 12px 0 6px;
     }
-    & button {display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--accent)}
+    & button, & a {display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--accent)}
   }
   @media (width >= 1024px) { & .profile-trigger {min-width: 180px} }
   & .square, & .action, & .tags span, & .sample {

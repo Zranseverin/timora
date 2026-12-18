@@ -15,9 +15,10 @@ export default function Login() {
   useEffect(() => {
     function syncRoute() {
       const path = window.location.pathname.replace(/\/$/, '')
-      if (session && user && path !== '/dashboard') {
+      const privatePage = ['/dashboard', '/profil', '/utilisateurs', '/enseignants', '/emploi-du-temps'].includes(path)
+      if (session && user && !privatePage) {
         window.history.replaceState(null, '', '/dashboard')
-      } else if (!session && path === '/dashboard') {
+      } else if (!session && privatePage) {
         window.history.replaceState(null, '', '/login')
       }
     }
@@ -73,12 +74,12 @@ export default function Login() {
     }
   }
 
-  if (session && user) return <Layout user={user} onProfileChange={setUser} logout={logout} />
+  if (session && (user || !message)) return <Layout user={user} onProfileChange={setUser} logout={logout} />
   if (session) {
     return (
       <AuthCard background={background} title="Mon profil">
         <title>Mon profil | TIMORA</title>
-        <p role="status">{message || 'Chargement du profil…'}</p>
+        <p role="alert">{message}</p>
         <button type="button" onClick={() => logout()} className="mt-5 min-h-12 w-full cursor-pointer rounded-xl bg-[#2005ad] font-semibold text-white hover:bg-indigo-900">
           Se déconnecter
         </button>
