@@ -1,13 +1,13 @@
 ﻿import { defaultEnd } from './courseTime.js'
 
-// The API supplies exact end times for paired science lessons.
+// Older grids have exact end times only for the paired science lessons.
 function joinScienceLessons(lessons) {
   const used = new Set()
   const result = []
   const ordered = [...lessons].sort((a, b) => a.debut.localeCompare(b.debut))
   for (const first of ordered) {
     if (used.has(first)) continue
-    const next = first.fin && ordered.find(s => !used.has(s) && s.fin &&
+    const next = first.fin && first.jumelee !== false && ordered.find(s => !used.has(s) && s.fin && s.jumelee !== false &&
       first.classe_id === s.classe_id && first.jour === s.jour &&
       first.fin === s.debut && first.quinzaine === s.quinzaine && first.matiere !== s.matiere)
     if (!next) {

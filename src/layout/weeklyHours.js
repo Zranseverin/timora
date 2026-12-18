@@ -43,7 +43,11 @@ export function suggest(subject, level) {
   const note = row?.[3]?.[i] || (optional ? '2 h facultatives' : '')
   const science = ['Physique-Chimie', 'SVT'].includes(row?.[0])
   const scienceBlock = science && ['6e', '5e', '4e'].includes(level)
-  return { minutes: optional ? 0 : hours * 60, quinzaine: note.includes('QZ') ? 90 : 0, note, optional, science, scienceBlock }
+  const sessions = science ? note.split('+').map(text => {
+    const [, hours, minutes] = text.match(/(\d+)(?:h(\d+))?/) ?? []
+    return Number(hours) * 60 + Number(minutes ?? 0)
+  }).filter(Boolean) : []
+  return { minutes: optional ? 0 : hours * 60, quinzaine: note.includes('QZ') ? 90 : 0, note, optional, science, scienceBlock, sessions }
 }
 
 export function formatMinutes(minutes) {

@@ -55,11 +55,11 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
           {continuousHours === false && <div role="alert" className="plan-warning">
             Aucun créneau continu de 3 h. <a href="#horaires">Vérifier les horaires</a>
           </div>}
-        </div> : entries.some((row, i) => suggest(subjects[i], level).science &&
-          (row.quinzaine === 90 || (row.minutes >= 90 && row.minutes % 60 === 30))) &&
+        </div> : entries.some((row, i) => suggest(subjects[i], level).science) && level &&
           <p className="my-2 rounded-lg bg-[var(--soft)] p-2">
-            Physique-Chimie et SVT seront placées à la suite si les deux séances de 1 h 30
-            sont affectées à cette classe avec la même fréquence. Prévoyez 3 h sans pause.
+            {['2nde A', '1re A1', '1re A2'].includes(level)
+              ? 'Seules les deux séances de 1 h 30 sont jumelées. Les autres cours restent séparés.'
+              : 'Les séances de Physique-Chimie et de SVT sont indépendantes.'}
           </p>}
         {levels[group.niveau]?.length > 1 && <label>Niveau et série
           <select value={level} required onChange={e => onChange(rows.map(r => {
@@ -101,7 +101,16 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
               </label>
             </div>
             {row.minutes !== '' && <small>{formatMinutes(row.minutes)} par semaine{row.quinzaine > 0 && ' + 1 h 30 par quinzaine'}</small>}
-            {level && <small className="block mt-1">{preset.note || (preset.minutes ? 'Tableau · ' + formatMinutes(preset.minutes) : 'Aucun volume indiqué')}</small>}
+            {preset.sessions.length > 0 && row.minutes === preset.minutes && row.quinzaine === preset.quinzaine ?
+              <div className="mt-2">
+                <small>Séances prévues par le tableau</small>
+                <ol className="mt-1 flex flex-wrap gap-1">
+                  {preset.sessions.map((minutes, i) => <li key={i} className="rounded-md bg-[var(--soft)] px-2 py-1 text-sm">
+                    {formatMinutes(minutes)}{preset.quinzaine && i === preset.sessions.length - 1 ? ' / quinzaine' : ''}
+                  </li>)}
+                </ol>
+              </div> :
+              level && <small className="block mt-1">{preset.note || (preset.minutes ? 'Tableau · ' + formatMinutes(preset.minutes) : 'Aucun volume indiqué')}</small>}
             {(preset.minutes > 0 || preset.optional) && <button type="button" className="action mt-2"
               onClick={() => patch(row, { minutes: preset.optional ? 120 : preset.minutes, quinzaine: preset.quinzaine })}>
               {preset.optional ? 'Ajouter les 2 h facultatives' : 'Appliquer le tableau'}

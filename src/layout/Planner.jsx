@@ -175,16 +175,9 @@ function Grid({ ends, result, staff, groups }) {
             if (!cell) return <td key={day} />
             const paired = cell.entries.length === 1 && cell.entries[0].lesson.pair
             return <td key={day} rowSpan={cell.until - cell.first + 1} className={paired ? 'science-cell' : undefined}>
-              {cell.entries.map(({ lesson: s, start, end }) => s.pair && ['6EME', '5EME', '4EME'].includes(s.niveau ?? groups.find(g => g.id === s.classe_id)?.niveau)
-                ? <ScienceCell lesson={s} key={s.classe_id + '-' + start} /> : s.pair ?
-                <div className="science-block" key={s.classe_id + '-' + start}>
-                  <b>{s.classe} · 3 h{s.quinzaine && ' par quinzaine'}</b>
-                  {s.pair.map(part => <div className="lesson p-1" key={part.debut}
-                    style={{ '--tone': (subjects.indexOf(part.matiere) * 137 + 210) % 360 }}>
-                    <b>{part.matiere}</b>{part.enseignant}
-                    <small className="block">{courseRange(part.debut, { [part.debut]: part.fin })}</small>
-                  </div>)}
-                </div> : <div key={s.classe_id + '-' + s.enseignant_id + '-' + start}
+              {cell.entries.map(({ lesson: s, start, end }) => s.pair
+                ? <ScienceCell lesson={s} key={s.classe_id + '-' + start} />
+                : <div key={s.classe_id + '-' + s.enseignant_id + '-' + start}
                 className="lesson p-1" style={{ '--tone': (subjects.indexOf(s.matiere) * 137 + 210) % 360 }}>
                 <b>{s.matiere}</b>{s.classe} · {s.enseignant}
                 <small className="block">{courseRange(start, { [start]: end })}{s.quinzaine && ' par quinzaine'}</small>

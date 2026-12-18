@@ -2,6 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gridRows } from '../src/layout/gridRows.js'
 
+test('En 3e, deux séances de deux heures restent distinctes même si elles se suivent', () => {
+  const lessons = [
+    { jour: 'lundi', classe_id: 1, matiere: 'PC', debut: '07:00', fin: '09:00', duree: 2, jumelee: false },
+    { jour: 'lundi', classe_id: 1, matiere: 'SVT', debut: '09:00', fin: '11:00', duree: 2, jumelee: false },
+  ]
+  const rows = gridRows(['07:00', '08:00', '09:00', '10:00'], {}, 4, lessons, ['lundi'])
+  assert.equal(rows[0].cells.lundi.entries[0].lesson.matiere, 'PC')
+  assert.equal(rows[2].cells.lundi.entries[0].lesson.matiere, 'SVT')
+})
+
 test('La récréation occupe sa propre ligne sans décaler les cours', () => {
   const rows = gridRows(['09:00', '10:15', '14:00', '15:15'], {}, 2,
     [{ jour: 'lundi', debut: '10:15', duree: 1 }], ['lundi'],

@@ -51,9 +51,6 @@
   @media screen {
     & table:has(.science-diagonal) {min-width: 945px}
   }
-  & .science-block {break-inside: avoid; print-color-adjust: exact}
-  & .science-block > b {display: block; padding: 4px; text-align: center}
-  & .science-block .lesson {margin: 0; border-radius: 0}
   & .after-break {border-top: 6px solid var(--line)}
   & .recess td {height: 34px; text-align: center; background: var(--soft); color: var(--accent); font-weight: 650}
   & .lesson {

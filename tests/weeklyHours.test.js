@@ -2,6 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { columns, levelFor, subjects, suggest } from '../src/layout/weeklyHours.js'
 
+test('Répartition PC et SVT de la 3e à la terminale', () => {
+  const sessions = libelle => columns.slice(3).map(level => suggest({ libelle }, level).sessions)
+  assert.deepEqual(sessions('PC'), [[120], [120, 90], [60, 120, 120], [60, 90], [60, 90],
+    [60, 150, 120], [60, 120, 90], [], [], [120, 120, 120], [60, 120, 120]])
+  assert.deepEqual(sessions('SVT'), [[120], [90], [120], [60, 90], [60, 90],
+    [120], [60, 120], [120], [120], [120], [60, 60, 180]])
+})
+
 test('Sciences de la 6e à la 4e : deux séances de 90 minutes', () => {
   for (const level of ['6e', '5e', '4e']) {
     for (const libelle of ['Physique-Chimie', 'S.V.T.']) {
