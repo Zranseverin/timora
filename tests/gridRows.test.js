@@ -2,6 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gridRows } from '../src/layout/gridRows.js'
 
+test('Pause de midi automatique sans doublon', () => {
+  const rows = gridRows(['11:10', '14:00'], { '11:10': '12:05' }, 1, [], [],
+    [{ debut: '12:05', fin: '14:00' }])
+  assert.deepEqual(rows.filter(r => r.pause), [{ time: '12:05', end: '14:00', pause: 'Pause de midi' }])
+  assert.equal(gridRows(['11:00'], {}, 1, [], []).length, 1)
+  assert.equal(gridRows(['11:00', '12:00'], {}, 1, [], []).length, 2)
+})
+
 test('En 3e, deux séances de deux heures restent distinctes même si elles se suivent', () => {
   const lessons = [
     { jour: 'lundi', classe_id: 1, matiere: 'PC', debut: '07:00', fin: '09:00', duree: 2, jumelee: false },
@@ -16,10 +24,10 @@ test('La récréation occupe sa propre ligne sans décaler les cours', () => {
   const rows = gridRows(['09:00', '10:15', '14:00', '15:15'], {}, 2,
     [{ jour: 'lundi', debut: '10:15', duree: 1 }], ['lundi'],
     [{ debut: '10:00', fin: '10:15' }, { debut: '15:00', fin: '15:15' }])
-  assert.deepEqual(rows.filter(r => r.pause).map(r => r.time), ['10:00', '15:00'])
+  assert.deepEqual(rows.filter(r => r.pause).map(r => r.time), ['10:00', '11:15', '15:00'])
   assert.equal(rows[2].cells.lundi.entries[0].start, '10:15')
-  assert.equal(rows[3].activitySpan, 1)
-  assert.equal(rows[5].activitySpan, 1)
+  assert.equal(rows[4].activitySpan, 1)
+  assert.equal(rows[6].activitySpan, 1)
 })
 
 test('Les deux sciences partagent une seule cellule de trois heures sans coupure', () => {

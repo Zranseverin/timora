@@ -1,4 +1,4 @@
-﻿import { defaultEnd } from './courseTime.js'
+﻿import { dailyBreaks, defaultEnd } from './courseTime.js'
 
 // Older grids have exact end times only for the paired science lessons.
 function joinScienceLessons(lessons) {
@@ -72,7 +72,7 @@ export function gridRows(times, ends, morning, lessons, days, pauses = []) {
     }
   }
   // Insert breaks after matching lessons, so they never count as teaching periods.
-  const display = [...rows, ...pauses.map(({ debut, fin }) => ({ time: debut, end: fin, pause: true }))]
+  const display = [...rows, ...dailyBreaks(times, ends, morning, pauses).map(({ debut, fin, label }) => ({ time: debut, end: fin, pause: label }))]
     .sort((a, b) => a.time.localeCompare(b.time))
   let activities
   for (const row of display) {

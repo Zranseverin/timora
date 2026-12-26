@@ -3,7 +3,7 @@ import api from '../services/apiService'
 import { message, useResource } from './school'
 import ResourceState from './ResourceState'
 import { Plus, Trash2 } from 'lucide-react'
-import { courseRange, defaultEnd, readEnds } from './courseTime'
+import { courseRange, dailyBreaks, defaultEnd, readEnds } from './courseTime'
 
 function duration(start, end) {
   const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
@@ -122,8 +122,8 @@ export default function Hours({ account }) {
             ) : 'Aucun cours'}</dd>
           </div>)}
       </dl>
-      {current.pauses?.map(({ debut, fin }) => <p className="mb-3" key={debut}>
-        Récréation · {courseRange(debut, { [debut]: fin })} · {duration(debut, fin)} min
+      {dailyBreaks(times, ends, morning, current.pauses).map(({ debut, fin, label }) => <p className="mb-3" key={debut}>
+        {label} · {courseRange(debut, { [debut]: fin })} · {duration(debut, fin)} min
       </p>)}
       <button className="action primary" onClick={() => {
         setBreaks(current.pauses ?? [])
@@ -141,7 +141,7 @@ export default function Hours({ account }) {
       </div>
       <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] p-3">
         <legend className="px-2">Récréations</legend>
-        <p className="w-full">Ces pauses quotidiennes ne comptent pas dans les heures de cours.</p>
+        <p className="w-full">La pause de midi est calculée automatiquement entre la fin de la matinée et la reprise des cours. Saisissez uniquement les récréations.</p>
         {breaks.map(({ debut, fin }, index) => <div key={index} className="flex flex-wrap items-end gap-2">
           {['debut', 'fin'].map(key => <label key={key} className="min-w-0 flex-1">
             {key === 'debut' ? 'Début' : 'Fin'}

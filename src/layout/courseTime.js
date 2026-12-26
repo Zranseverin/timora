@@ -4,6 +4,18 @@
   return Number(hour) === 23 ? '23:59' : String(Number(hour) + 1).padStart(2, '0') + ':' + minute
 }
 
+export function dailyBreaks(times, ends, morning, pauses = []) {
+  const last = times[morning - 1]
+  const debut = ends[last] ?? defaultEnd(last)
+  const fin = times[morning]
+  const lunch = last && fin && debut < fin
+  const breaks = pauses
+    .filter(p => !lunch || p.fin <= debut || p.debut >= fin)
+    .map(p => ({ ...p, label: 'Récréation' }))
+  if (lunch) breaks.push({ debut, fin, label: 'Pause de midi' })
+  return breaks.sort((a, b) => a.debut.localeCompare(b.debut))
+}
+
 export function courseRange(start, ends) {
   const time = start.trim().slice(0, 5)
   return time.replace(':', 'h') + ' - ' + (ends[time] ?? defaultEnd(time)).replace(':', 'h')

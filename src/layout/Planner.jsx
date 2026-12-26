@@ -104,7 +104,7 @@ function SettingsForm({ subjects, catalogReady, teacher, groups, changed, pendin
       Français · Le générateur privilégie une séance de 2 h par classe et par semaine.
       Sans créneau double, il essaie deux séances de 1 h.
     </small>}
-    <small>EPS · 2 h consécutives sans pause, quelle que soit la durée sélectionnée.</small>
+    <small>EPS · Deux périodes consécutives sans pause. La séance doit finir avant la récréation du matin ou commencer à partir de 15 h.</small>
     <fieldset><legend>Classes · {college ? 'Collège (6e à 3e)' : 'Lycée (6e à terminale)'}</legend>
       {eligible.map(g => <button type="button" key={g.id} aria-pressed={classes.includes(g.id)}
         onClick={() => { dirty(); setClasses(toggle(classes, g.id)) }}>{g.libelle}</button>)}
@@ -173,7 +173,7 @@ function Grid({ ends, result, staff, groups, view }) {
         <tbody>{rows.map(({ time, end, labelSpan, period, afterBreak, cells, pause, activitySpan }) => pause ?
           <tr key={time} className="recess">
             <th scope="row">{courseRange(time, { [time]: end })}</th>
-            <td colSpan={days.length}>Récréation</td>
+            <td colSpan={days.length}>{pause}</td>
           </tr> : <tr key={time} className={afterBreak ? 'after-break' : ''}>
           {labelSpan > 0 && <th scope="row" rowSpan={labelSpan}>{courseRange(time, ends)}</th>}
           {days.map(day => {
