@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import Diagnosis from './Diagnosis'
+import { useState } from 'react'
 import api from '../services/apiService'
 import { message } from './school'
 import { formatMinutes } from './weeklyHours'
@@ -35,7 +36,11 @@ export default function Unplaced({ warnings, staff, groups, hours }) {
     byClass.get(w.classe_id).push(w)
   }
   const periods = sciencePeriods(hours)
-  return [...byClass].map(([id, rows]) => {
+  return <>
+    {[...new Set(warnings.map(w => w.enseignant_id))].map(id =>
+      <Diagnosis key={id} id={id} groups={groups}
+        name={staff.find(t => t.id === id)?.name_compet ?? 'Enseignant ' + id} />)}
+    {[...byClass].map(([id, rows]) => {
     const group = groups.find(g => g.id === id)
     const ids = rows.filter(w => w.heures === 1.5).map(w => w.enseignant_id)
     return <div className="plan-warning" key={id ?? 'none'}>
@@ -50,5 +55,6 @@ export default function Unplaced({ warnings, staff, groups, hours }) {
           <div>Aucun bloc de 3 h dans les horaires. <a href="#horaires">Vérifier les horaires</a></div>}
       </>}
     </div>
-  })
+  })}
+  </>
 }

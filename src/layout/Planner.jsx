@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from 'react'
-import { CalendarDays, Printer } from 'lucide-react'
+import { CalendarDays, Download, Printer } from 'lucide-react'
 import api from '../services/apiService'
 import { message, useResource } from './school'
 import ResourceState from './ResourceState'
@@ -7,7 +7,8 @@ import Hours from './Hours'
 import Unplaced from './Unplaced'
 import { gridRows } from './gridRows'
 import WeeklyHours, { HoursReference } from './WeeklyHours.jsx'
-import { formatMinutes, levelFor, suggest } from './weeklyHours'
+import { formatMinutes, isFrench, levelFor, suggest, weeklyMinutes } from './weeklyHours'
+import ServiceHours from './ServiceHours'
 import { courseRange, readEnds, sciencePeriods } from './courseTime'
 import Catalog from './matieres'
 import './planner.css'
@@ -51,6 +52,8 @@ function SettingsForm({ subjects, catalogReady, teacher, groups, changed, pendin
     slots.disponibilites == null || slots.disponibilites.some(s => s.jour === jour && s.periode === periode) ? [i] : []))
   const [notice, setNotice] = useState('')
   const temporary = teacher.statut === 'vacataire'
+  const college = teacher.cycle === 'college'
+  const eligible = college ? groups.filter(g => ['6EME', '5EME', '4EME', '3EME'].includes(g.niveau)) : groups
   async function save(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -97,11 +100,18 @@ function SettingsForm({ subjects, catalogReady, teacher, groups, changed, pendin
         <option value="1">1 h</option><option value="2">2 h</option>
       </select></label>
     </div>
-    <fieldset><legend>Classes</legend>
-      {groups.map(g => <button type="button" key={g.id} aria-pressed={classes.includes(g.id)}
+    {subjects.some(isFrench) && <small className="block">
+      Français · Le générateur privilégie une séance de 2 h par classe et par semaine.
+      Sans créneau double, il essaie deux séances de 1 h.
+    </small>}
+    <small>EPS · 2 h consécutives sans pause, quelle que soit la durée sélectionnée.</small>
+    <fieldset><legend>Classes · {college ? 'Collège (6e à 3e)' : 'Lycée (6e à terminale)'}</legend>
+      {eligible.map(g => <button type="button" key={g.id} aria-pressed={classes.includes(g.id)}
         onClick={() => { dirty(); setClasses(toggle(classes, g.id)) }}>{g.libelle}</button>)}
-      {!groups.length && <a href="#classes">Créer une classe</a>}
+      {!eligible.length && <a href="#classes">Créer une classe</a>}
     </fieldset>
+    <ServiceHours label="Affectations" total={detailed ? weeklyMinutes(rows) : Number(manualHours) * 60}
+      limit={teacher.service_normal_minutes} />
     {detailed && catalogReady && <WeeklyHours groups={selected} subjects={subjects} rows={rows}
       continuousHours={hours && sciencePeriods(hours).length > 0}
       onChange={next => { dirty(); setDraft(next) }} />}
@@ -138,7 +148,7 @@ function ScienceCell({ lesson }) {
   </div>
 }
 
-function Grid({ ends, result, staff, groups }) {
+function Grid({ ends, result, staff, groups, view }) {
   const { horaires, seances, non_placees } = result
   const times = horaires.debut_cours.split(',').map(t => t.trim().slice(0, 5))
   const subjects = [...new Set(seances.map(s => s.matiere))]
@@ -148,6 +158,9 @@ function Grid({ ends, result, staff, groups }) {
     const start = times.indexOf(s.debut.slice(0, 5))
     return s.jour.toLowerCase() === 'mercredi' && start >= 0 && start + s.duree > morning
   })
+  const teacher = staff.find(t => view === 'enseignants/' + t.id + '/')
+  const placed = seances.filter(s => !conflicts.includes(s)).reduce((n, s) =>
+    n + (s.minutes ?? s.duree * 60) / (s.quinzaine ? 2 : 1), 0)
   return <>
     {conflicts.length > 0 && <div role="alert" className="plan-warning">
       Le serveur a placé des cours pendant les activités du mercredi. Cours à reprogrammer
@@ -174,7 +187,10 @@ function Grid({ ends, result, staff, groups }) {
             if (cell === null) return null
             if (!cell) return <td key={day} />
             const paired = cell.entries.length === 1 && cell.entries[0].lesson.pair
-            return <td key={day} rowSpan={cell.until - cell.first + 1} className={paired ? 'science-cell' : undefined}>
+            const merged = !paired && cell.entries.length === 1 && cell.until > cell.first
+            return <td key={day} rowSpan={cell.until - cell.first + 1}
+              className={paired ? 'science-cell' : merged ? 'merged-lesson' : undefined}
+              style={merged ? { '--tone': (subjects.indexOf(cell.entries[0].lesson.matiere) * 137 + 210) % 360 } : undefined}>
               {cell.entries.map(({ lesson: s, start, end }) => s.pair
                 ? <ScienceCell lesson={s} key={s.classe_id + '-' + start} />
                 : <div key={s.classe_id + '-' + s.enseignant_id + '-' + start}
@@ -187,8 +203,8 @@ function Grid({ ends, result, staff, groups }) {
         </tr>)}</tbody>
       </table>
     </div>
-    <b>{formatMinutes(seances.filter(s => !conflicts.includes(s)).reduce((n, s) =>
-      n + (s.minutes ?? s.duree * 60) / (s.quinzaine ? 2 : 1), 0))} placées par semaine en moyenne</b>
+    {teacher ? <ServiceHours label="Cours placés" total={placed} limit={teacher.service_normal_minutes} />
+      : <b>{formatMinutes(placed)} placées par semaine en moyenne</b>}
   </>
 }
 
@@ -199,6 +215,18 @@ function Planning({ account }) {
   const ends = readEnds(account, hours.data)
   const [view, setView] = useState('')
   const grid = useResource(schedulePath + view)
+  const [pdfError, setPdfError] = useState(false)
+  async function download() {
+    setPdfError(false)
+    try {
+      const { downloadSchedule } = await import('./schedulePdf')
+      const panel = document.getElementById('grille')
+      downloadSchedule(panel.querySelector('[aria-label="Grille hebdomadaire"] table'),
+        panel.querySelector('select').selectedOptions[0].text)
+    } catch {
+      setPdfError(true)
+    }
+  }
   const [teacherId, setTeacherId] = useState('')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -250,11 +278,15 @@ function Planning({ account }) {
           <optgroup label="Classes">{groups.data?.map(g => <option key={g.id} value={'classes/' + g.id + '/'}>{g.libelle}</option>)}</optgroup>
           <optgroup label="Enseignants">{staff.data?.map(t => <option key={t.id} value={'enseignants/' + t.id + '/'}>{t.name_compet}</option>)}</optgroup>
         </select>
+        <button className="action gap-2" disabled={!grid.data || grid.loading || busy} onClick={download}>
+          <Download /> Télécharger en PDF A4
+        </button>
         <button className="action gap-2" disabled={!grid.data} onClick={() => window.print()}><Printer /> Imprimer</button>
       </div>
+      {pdfError && <p role="alert">Téléchargement du PDF impossible. Réessayez ou utilisez Imprimer.</p>}
       {grid.error?.status === 404 ? <p>Aucune grille disponible.</p> :
         grid.error?.status === 409 ? <p>Les paramètres ont changé. Relancez la génération.</p> : <ResourceState resource={grid} />}
-      {grid.data && <Grid ends={readEnds(account, grid.data.horaires)} result={grid.data} staff={staff.data ?? []} groups={groups.data ?? []} />}
+      {grid.data && <Grid view={view} ends={readEnds(account, grid.data.horaires)} result={grid.data} staff={staff.data ?? []} groups={groups.data ?? []} />}
     </article>
   </div>
 }

@@ -1,12 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { columns, levelFor, subjects, suggest } from '../src/layout/weeklyHours.js'
+import { columns, levelFor, subjects, suggest, splitService, weeklyMinutes } from '../src/layout/weeklyHours.js'
+
+test('Seul le dépassement du service hebdomadaire est supplémentaire', () => {
+  const limit = 18 * 60
+  assert.deepEqual(splitService(960, limit), { normal: 960, extra: 0 })
+  assert.deepEqual(splitService(limit, limit), { normal: limit, extra: 0 })
+  const total = weeklyMinutes([{ minutes: limit, quinzaine: 90 }])
+  assert.deepEqual(splitService(total, limit), { normal: limit, extra: 45 })
+  assert.equal(splitService(total, null), null)
+})
 
 test('Répartition PC et SVT de la 3e à la terminale', () => {
   const sessions = libelle => columns.slice(3).map(level => suggest({ libelle }, level).sessions)
-  assert.deepEqual(sessions('PC'), [[120], [120, 90], [60, 120, 120], [60, 90], [60, 90],
-    [60, 150, 120], [60, 120, 90], [], [], [120, 120, 120], [60, 120, 120]])
-  assert.deepEqual(sessions('SVT'), [[120], [90], [120], [60, 90], [60, 90],
+  assert.deepEqual(sessions('PC'), [[120], [120, 120], [60, 120, 120], [60, 120], [60, 120],
+    [60, 150, 120], [60, 120, 120], [], [], [120, 120, 120], [60, 120, 120]])
+  assert.deepEqual(sessions('SVT'), [[120], [120], [120], [60, 120], [60, 120],
     [120], [60, 120], [120], [120], [120], [60, 60, 180]])
 })
 
@@ -27,7 +36,7 @@ test('Totaux du tableau avec LV2 facultative et cours à la quinzaine', () => {
     const row = suggest({ libelle }, level)
     return sum + (row.optional ? 120 : row.minutes) / 60 + row.quinzaine / 120
   }, 0))
-  assert.deepEqual(totals, [22, 22, 27, 29, 25, 29, 27.5, 26.5, 30.5, 29.5, 32, 31, 33, 33])
+  assert.deepEqual(totals, [22, 22, 27, 29, 26, 29, 28, 27, 30.5, 30, 32, 31, 33, 33])
 })
 
 test('Séries et options', () => {
@@ -35,5 +44,5 @@ test('Séries et options', () => {
   assert.equal(levelFor({ niveau: '1ERE', libelle: '1ère A' }), '')
   assert.equal(suggest({ libelle: 'Maths' }, '1re A2').minutes, 180)
   assert.equal(suggest({ libelle: 'Espagnol' }, 'Tle D').minutes, 0)
-  assert.equal(suggest({ libelle: 'S.V.T.' }, '1re A1').quinzaine, 90)
+  assert.equal(suggest({ libelle: 'S.V.T.' }, '1re A1').quinzaine, 120)
 })

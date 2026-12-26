@@ -44,6 +44,14 @@ export function TeacherForm({ catalog, teacher = {}, title, save, cancel }) {
           <option>Titulaire</option><option>Vacataire</option>
         </select>
       </label>
+      <label>Cycle d’enseignement
+        <select required name="cycle" defaultValue={teacher.cycle ?? ''}>
+          <option value="" disabled>Choisir un cycle</option>
+          <option value="college">Collège · 6e à 3e · 18 h/semaine</option>
+          <option value="lycee">Lycée · 6e à terminale · 21 h/semaine</option>
+        </select>
+      </label>
+      <small>Les heures au-delà du service normal du cycle sont supplémentaires.</small>
       <label>Compte
         <select name="is_active" defaultValue={teacher.status}>
           <option>Actif</option><option>Inactif</option>

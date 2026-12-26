@@ -4,6 +4,8 @@ import ResourceState from '../ResourceState'
 import { useResource, message } from '../school'
 import Create from './create'
 import Edit from './edit'
+import SubjectHours from '../SubjectHours'
+import { HoursReference } from '../WeeklyHours.jsx'
 
 export default function Catalog({ classes, account }) {
   const path = classes ? 'classes/' : 'matieres/'
@@ -47,6 +49,7 @@ export default function Catalog({ classes, account }) {
     <h2>{classes ? 'Classes' : 'Matières'}
       <button className="action primary" disabled={loading} onClick={() => setEditor({})}>Ajouter une {label}</button>
     </h2>
+    {!classes && <HoursReference />}
     <input type="search" aria-label="Rechercher" placeholder="Rechercher" value={query} onChange={e => setQuery(e.target.value)} />
     <p role="status">{notice}</p>
     <ResourceState resource={list} />
@@ -55,6 +58,7 @@ export default function Catalog({ classes, account }) {
       <b className="mr-auto [overflow-wrap:anywhere]">{item.libelle} · {item.code ?? item.niveau}</b>
       <button className="action" disabled={loading} onClick={() => open(item, false)}>Modifier</button>
       <button className="action" disabled={loading} onClick={() => open(item, true)}>Supprimer</button>
+      {!classes && <SubjectHours subject={item} />}
     </li>)}</ul>
     {editor && (editor.id ? <Edit item={editor} {...props} /> : <Create {...props} />)}
   </article>

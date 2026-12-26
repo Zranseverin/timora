@@ -41,9 +41,27 @@ export function gridRows(times, ends, morning, lessons, days, pauses = []) {
       const until = rows.findLastIndex(row => row.time < end && row.end > start)
       return { lesson, start, end, first, until }
     }).filter(e => e.first >= 0 && e.until >= e.first).sort((a, b) => a.first - b.first)
+    // Merge consecutive periods before grouping simultaneous classes.
+    const merged = []
+    const previous = new Map()
+    for (const entry of entries) {
+      const s = entry.lesson
+      const key = JSON.stringify([s.classe_id ?? s.classe, s.enseignant_id ?? s.enseignant,
+        s.matiere, Boolean(s.quinzaine)])
+      const last = previous.get(key)
+      if (s.matiere && !s.pair && last && !last.lesson.pair &&
+          last.end === entry.start && last.until + 1 === entry.first &&
+          !rows[entry.first].afterBreak && !pauses.some(p => p.debut === entry.start)) {
+        last.until = entry.until
+        last.end = entry.end
+      } else {
+        merged.push(entry)
+        previous.set(key, entry)
+      }
+    }
     // In the school-wide view simultaneous classes share a cell, each with its own times.
     let block
-    for (const entry of entries) {
+    for (const entry of merged) {
       if (!block || entry.first > block.until) {
         block = { first: entry.first, until: entry.until, entries: [] }
         rows[block.first].cells[day] = block

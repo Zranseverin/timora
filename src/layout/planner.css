@@ -53,10 +53,14 @@
   }
   & .after-break {border-top: 6px solid var(--line)}
   & .recess td {height: 34px; text-align: center; background: var(--soft); color: var(--accent); font-weight: 650}
-  & .lesson {
+  & .lesson, & .merged-lesson {
     border-left: 4px solid hsl(var(--tone) 61% 52%);
     background: color-mix(in srgb, hsl(var(--tone) 80% 55%) 15%, var(--surface));
     & b {display: block; font-size: 14px}
+  }
+  & .merged-lesson {
+    vertical-align: middle; text-align: center; break-inside: avoid; print-color-adjust: exact;
+    & .lesson {background: transparent; border: none}
   }
   & .plan-warning {margin-top: 10px; padding: 10px; color: #783900; background: #fff1d6; border-radius: 8px}
   @container (width < 1060px) {

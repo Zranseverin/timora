@@ -18,10 +18,10 @@ export const subjects = [
   ['Mathématiques', ['mathematiques','mathematique','maths','math','mat'], [4,4,4,4,3,5,4,3,6,5,5,4,8,6]],
   ['TICE', ['tice','tic','informatique'], [1,1,1,1]],
   ['Philosophie', ['philosophie','philo'], [0,0,0,0,0,0,3,3,2,2,8,8,3,3]],
-  ['Physique-Chimie', ['physiquechimie','physique','pc','sciencesphysiques'], [1.5,1.5,1.5,2,3.5,5,1,1,5.5,4.5,0,0,6,5],
-    ['0 + (1h30)','0 + (1h30)','0 + (1h30)','0 + (2h)','2 + (1h30)','1 + 2 + (2h)','1 + (1h30) QZ','1 + (1h30) QZ','1 + 2h30 + (2h)','1 + 2 + (1h30)','','','2 + 2 + (2h)','1 + 2 + (2h)']],
-  ['SVT', ['svt','sciencesdelavieetdelaterre','sciencesnaturelles'], [1.5,1.5,1.5,2,1.5,2,1,1,2,3,2,2,2,5],
-    ['0 + (1h30)','0 + (1h30)','0 + (1h30)','0 + (2h)','0 + (1h30)','0 + (2h)','1 + (1h30) QZ','1 + (1h30) QZ','0 + (2h)','1 + (2h)','2h','2h','0 + (2h)','1 + 1 + (3h)']],
+  ['Physique-Chimie', ['physiquechimie','physique','pc','sciencesphysiques'], [1.5,1.5,1.5,2,4,5,1,1,5.5,5,0,0,6,5],
+    ['0 + (1h30)','0 + (1h30)','0 + (1h30)','0 + (2h)','2 + (2h)','1 + 2 + (2h)','1 + (2h) QZ','1 + (2h) QZ','1 + 2h30 + (2h)','1 + 2 + (2h)','','','2 + 2 + (2h)','1 + 2 + (2h)']],
+  ['SVT', ['svt','sciencesdelavieetdelaterre','sciencesnaturelles'], [1.5,1.5,1.5,2,2,2,1,1,2,3,2,2,2,5],
+    ['0 + (1h30)','0 + (1h30)','0 + (1h30)','0 + (2h)','0 + (2h)','0 + (2h)','1 + (2h) QZ','1 + (2h) QZ','0 + (2h)','1 + (2h)','2h','2h','0 + (2h)','1 + 1 + (3h)']],
 ]
 
 const normalize = text => (text ?? '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -33,11 +33,34 @@ export function levelFor(group) {
   return options.find(value => value.toLowerCase().endsWith(' ' + suffix)) ?? ''
 }
 
-export function suggest(subject, level) {
-  const i = columns.indexOf(level)
+function referenceFor(subject) {
   const find = text => subjects.find(([name, aliases]) =>
     normalize(name) === normalize(text) || aliases.includes(normalize(text)))
-  const row = find(subject.libelle) ?? find(subject.code)
+  return find(subject.libelle) ?? find(subject.code)
+}
+
+export function isFrench(subject) {
+  return referenceFor(subject)?.[0] === 'Français'
+}
+
+export function hoursByLevel(subject) {
+  const row = referenceFor(subject)
+  if (!row) return []
+  const [name, , values, notes] = row
+  const groups = new Map()
+  columns.forEach((level, i) => {
+    const hours = values[i]
+    const label = notes?.[i] || (name === 'LV2' && hours === 2
+      ? '2 h facultatives' : hours ? formatMinutes(hours * 60) : '—')
+    if (!groups.has(label)) groups.set(label, [])
+    groups.get(label).push(level)
+  })
+  return [...groups]
+}
+
+export function suggest(subject, level) {
+  const i = columns.indexOf(level)
+  const row = referenceFor(subject)
   const hours = row?.[2][i] ?? 0
   const optional = row?.[0] === 'LV2' && hours === 2
   const note = row?.[3]?.[i] || (optional ? '2 h facultatives' : '')
@@ -47,7 +70,17 @@ export function suggest(subject, level) {
     const [, hours, minutes] = text.match(/(\d+)(?:h(\d+))?/) ?? []
     return Number(hours) * 60 + Number(minutes ?? 0)
   }).filter(Boolean) : []
-  return { minutes: optional ? 0 : hours * 60, quinzaine: note.includes('QZ') ? 90 : 0, note, optional, science, scienceBlock, sessions }
+  return { minutes: optional ? 0 : hours * 60, quinzaine: note.includes('QZ') ? 120 : 0, note, optional, science, scienceBlock, sessions }
+}
+
+export function weeklyMinutes(rows) {
+  return rows.reduce((sum, row) => sum + Number(row.minutes) + row.quinzaine / 2, 0)
+}
+
+export function splitService(total, limit) {
+  if (limit == null) return null
+  const normal = Math.min(total, limit)
+  return { normal, extra: total - normal }
 }
 
 export function formatMinutes(minutes) {

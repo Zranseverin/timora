@@ -23,7 +23,7 @@ export function HoursReference() {
         </tr>)}</tbody>
         <tfoot><tr><th>Total avec options</th>{columns.map((c, i) =>
           <td key={c}>{formatMinutes(subjects.reduce((sum, [, , values, notes]) =>
-            sum + (values[i] || 0) * 60 + (notes?.[i]?.includes('QZ') ? 45 : 0), 0))}</td>
+            sum + (values[i] || 0) * 60 + (notes?.[i]?.includes('QZ') ? 60 : 0), 0))}</td>
         )}</tr></tfoot>
       </table>
     </div>
@@ -33,14 +33,10 @@ export function HoursReference() {
 }
 
 export default function WeeklyHours({ groups, subjects, rows, onChange, continuousHours }) {
-  const total = rows.reduce((sum, row) => sum + Number(row.minutes) + row.quinzaine / 2, 0)
   function patch(row, fields) {
     onChange(rows.map(r => r === row ? { ...r, ...fields } : r))
   }
   return <div className="weekly-hours min-w-0">
-    <output className="block rounded-lg bg-[var(--soft)] p-3 font-semibold">
-      {formatMinutes(total)} / semaine{rows.some(r => r.quinzaine) && ' en moyenne'}
-    </output>
     {!groups.length && <p>Sélectionnez les classes de cet enseignant.</p>}
     {groups.map(group => {
       const entries = rows.filter(r => r.classe_id === group.id)
@@ -57,9 +53,7 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
           </div>}
         </div> : entries.some((row, i) => suggest(subjects[i], level).science) && level &&
           <p className="my-2 rounded-lg bg-[var(--soft)] p-2">
-            {['2nde A', '1re A1', '1re A2'].includes(level)
-              ? 'Seules les deux séances de 1 h 30 sont jumelées. Les autres cours restent séparés.'
-              : 'Les séances de Physique-Chimie et de SVT sont indépendantes.'}
+            Les séances de Physique-Chimie et de SVT sont indépendantes.
           </p>}
         {levels[group.niveau]?.length > 1 && <label>Niveau et série
           <select value={level} required onChange={e => onChange(rows.map(r => {
@@ -76,6 +70,9 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
         {entries.map(row => {
           const subject = subjects.find(s => s.id === row.matiere_id)
           const preset = suggest(subject, level)
+          const upperScience = preset.science && ['2NDE', '1ERE', 'TLE'].includes(group.niveau)
+          const oldDuration = upperScience && (row.quinzaine === 90 || row.minutes === 90 ||
+            (['2nde A', '1re D'].includes(level) && row.minutes === preset.minutes - 30))
           if (preset.scienceBlock) {
             const valid = !row.quinzaine && [0, 90].includes(row.minutes)
             return <label key={row.matiere_id}>{subject.libelle}
@@ -89,6 +86,7 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
           }
           return <div key={row.matiere_id} className="mt-2 border-t border-[var(--line)] pt-2">
             <b>{subject.libelle}</b>
+            {oldDuration && <p className="plan-warning">Ancien volume détecté. Vérifiez les heures et appliquez le tableau pour passer aux séances de 2 h.</p>}
             <div className="grid grid-cols-2 gap-2">
               <label>Heures / sem.
                 <input type="number" min="0" max="120" step="0.5" required value={row.minutes === '' ? '' : row.minutes / 60}
@@ -96,11 +94,13 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
               </label>
               <label>En plus / 15 jours
                 <select value={row.quinzaine} onChange={e => patch(row, { quinzaine: Number(e.target.value) })}>
-                  <option value="0">Aucun</option><option value="90">1 h 30</option>
+                  <option value="0">Aucun</option>
+                  {upperScience && row.quinzaine === 90 && <option disabled value="90">1 h 30 (ancien volume)</option>}
+                  {upperScience ? <option value="120">2 h</option> : <option value="90">1 h 30</option>}
                 </select>
               </label>
             </div>
-            {row.minutes !== '' && <small>{formatMinutes(row.minutes)} par semaine{row.quinzaine > 0 && ' + 1 h 30 par quinzaine'}</small>}
+            {row.minutes !== '' && <small>{formatMinutes(row.minutes)} par semaine{row.quinzaine > 0 && ' + ' + formatMinutes(row.quinzaine) + ' par quinzaine'}</small>}
             {preset.sessions.length > 0 && row.minutes === preset.minutes && row.quinzaine === preset.quinzaine ?
               <div className="mt-2">
                 <small>Séances prévues par le tableau</small>

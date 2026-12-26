@@ -53,3 +53,24 @@ test('Deux classes simultanées restent visibles une fois chacune', () => {
   assert.equal(rows[0].cells.lundi.entries.length, 2)
   assert.equal(rows[1].cells.lundi, null)
 })
+
+test('EPS en une seule cellule de 10h15 à 12h05, en une ou deux séances', () => {
+  const eps = { matiere: 'EPS', classe_id: 1, enseignant_id: 7, jour: 'mardi', debut: '10:15', duree: 1 }
+  for (const lessons of [[{ ...eps, duree: 2 }], [eps, { ...eps, debut: '11:10' }]]) {
+    const rows = gridRows(['10:15', '11:10'], { '10:15': '11:10', '11:10': '12:05' }, 2, lessons, ['mardi'])
+    const cell = rows[0].cells.mardi
+    assert.equal(cell.entries.length, 1)
+    assert.equal(cell.entries[0].end, '12:05')
+    assert.equal(cell.until - cell.first + 1, 2)
+    assert.equal(rows[1].cells.mardi, null)
+  }
+})
+
+test('Ne pas fusionner entre deux demi-journées, enseignants, classes ou fréquences', () => {
+  const s = { matiere: 'EPS', classe_id: 1, enseignant_id: 7, jour: 'mardi', debut: '08:00', duree: 1 }
+  for (const change of [{}, { enseignant_id: 2 }, { classe_id: 3 }, { quinzaine: true }]) {
+    const rows = gridRows(['08:00', '09:00'], {}, Object.keys(change).length ? 2 : 1,
+      [s, { ...s, debut: '09:00', ...change }], ['mardi'])
+    assert.ok(rows[1].cells.mardi)
+  }
+})
