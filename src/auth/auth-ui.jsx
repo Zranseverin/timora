@@ -10,7 +10,7 @@ export function AuthCard({ title, description, background, children, wide = fals
           <img src={background} alt="" className="size-full scale-105 object-cover opacity-80 blur-[3px]" />
         </div>
       )}
-      <section className={`m-auto w-full min-w-0 ${wide ? 'max-w-7xl' : 'max-w-md'} bg-white px-5 py-6 wrap-anywhere min-[375px]:px-8 sm:rounded-xl sm:px-10 sm:py-9 sm:shadow-xl sm:shadow-indigo-950/10 [@media(max-height:800px)]:py-5`}>
+      <section className={`m-auto w-full min-w-0 ${wide ? 'max-w-7xl' : 'max-w-md'} bg-white px-4 py-6 wrap-anywhere min-[375px]:px-6 sm:rounded-xl sm:px-10 sm:py-9 sm:shadow-xl sm:shadow-indigo-950/10 [@media(max-height:800px)]:py-5`}>
         <header>
           {/* Le fichier carré contient de larges marges autour du logo. */}
           <div className="relative mx-auto aspect-[152/48] w-30 max-w-full overflow-hidden sm:w-38">

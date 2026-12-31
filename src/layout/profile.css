@@ -101,4 +101,12 @@
     & .profile-heading button {font-size: 13px; padding: 0 10px}
     & .profile-identity span {font-size: 14px}
   }
+  @container (width < 420px) {
+    & .profile-banner {flex-direction: column; text-align: center; padding: 18px 12px}
+    & .profile-identity {max-width: 100%}
+    & .profile-heading button, & form .action {width: 100%}
+    & .profile-row {padding-left: 44px}
+    & dt svg {width: 34px; height: 34px; padding: 7px}
+    & .photo-drop .photo-browse {padding: 12px; font-size: 14px}
+  }
 }

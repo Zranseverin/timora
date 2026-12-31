@@ -49,12 +49,13 @@ export default function Navbar({ user, title, isDashboard, logout, toggleMenu, d
         <p>8 séances à placer manuellement</p><p>2 enseignants sans disponibilités</p>
       </div>
       <div className="profile-trigger flex items-center">
-        <a href="/profil" aria-label="Mon profil" className="flex min-w-0 items-center gap-2">
+        <a href="/profil" aria-label="Mon profil" className="hidden min-w-0 items-center gap-2 min-[380px]:flex">
           <Avatar user={user} />
           <span className="hidden min-w-0 truncate font-semibold lg:block">{name}<small className="block truncate font-normal">{role}</small></span>
         </a>
         <button className="grid size-11 shrink-0 place-items-center" aria-label="Menu du compte" popoverTarget="profile">
-          <ChevronDown aria-hidden="true" />
+          <span className="min-[380px]:hidden"><Avatar user={user} /></span>
+          <ChevronDown className="max-[380px]:hidden" aria-hidden="true" />
         </button>
       </div>
       <div popover="auto" id="profile">

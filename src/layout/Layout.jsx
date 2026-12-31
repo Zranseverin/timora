@@ -54,6 +54,14 @@ export default function Layout({ user, onProfileChange, logout }) {
   const [compact, setCompact] = useState(false)
   const [dark, setDark] = useState(false)
   const drawer = useRef(null)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const closeDrawer = () => {
+      if (desktop.matches) drawer.current?.close()
+    }
+    desktop.addEventListener('change', closeDrawer)
+    return () => desktop.removeEventListener('change', closeDrawer)
+  }, [])
   const ready = Boolean(user)
   useEffect(() => {
     if (ready && window.location.hash) {

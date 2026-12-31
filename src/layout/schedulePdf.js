@@ -1,14 +1,40 @@
 ﻿import { jsPDF } from 'jspdf'
 
-export function downloadSchedule(table, label) {
+async function drawLogo(pdf, image, margin) {
+  if (!image) return 0
+  try {
+    await image.decode()
+    const scale = 40 / Math.max(image.naturalWidth, image.naturalHeight)
+    const w = image.naturalWidth * scale
+    const h = image.naturalHeight * scale
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(w * 4))
+    canvas.height = Math.max(1, Math.round(h * 4))
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin + (40 - w) / 2, 38 - h / 2, w, h)
+    return 50
+  } catch {
+    // Keep the timetable available if the school logo cannot be decoded.
+    return 0
+  }
+}
+
+export async function downloadSchedule(table, label, schoolName, image) {
   const pdf = new jsPDF({ orientation: 'landscape', format: 'a4', unit: 'pt' })
   const margin = 24
   const width = pdf.internal.pageSize.getWidth() - 2 * margin
-  const height = pdf.internal.pageSize.getHeight() - margin - 56
+  const offset = await drawLogo(pdf, image, margin)
+  const tableTop = schoolName || offset ? 72 : 56
+  const height = pdf.internal.pageSize.getHeight() - margin - tableTop
   const title = 'Emploi du temps - ' + label
   pdf.setTextColor('#193653').setFont('helvetica', 'bold').setFontSize(16)
-  pdf.setFontSize(16 * Math.min(1, width / pdf.getTextWidth(title)))
-  pdf.text(title, margin, 38)
+  function heading(text, size, baseline) {
+    pdf.setFontSize(size)
+    pdf.setFontSize(size * Math.min(1, (width - offset) / pdf.getTextWidth(text)))
+    pdf.text(text, margin + offset, baseline)
+  }
+  if (schoolName) heading(schoolName, 17, 33)
+  heading(title, schoolName ? 13 : 16, schoolName ? 54 : 42)
 
   const rows = Array.from(table.rows)
   const columns = rows[0].cells.length
@@ -47,7 +73,7 @@ export function downloadSchedule(table, label) {
   }
   if (size < 1) throw new Error('Grille trop grande')
   const scale = height / heights.reduce((a, b) => a + b, 0)
-  const y = [56]
+  const y = [tableTop]
   for (const h of heights) y.push(y.at(-1) + h * scale)
   pdf.setDrawColor('#a9bdcd').setLineWidth(0.6)
   for (const { index, end, column, width: w, heading, lines, content } of cells) {

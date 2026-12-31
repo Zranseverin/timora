@@ -30,6 +30,11 @@ export function levelFor(group) {
   const options = levels[group.niveau] ?? []
   if (options.length === 1) return options[0]
   const suffix = normalize(group.libelle).match(/(a[12]?|c|d)\d*$/)?.[1]
+  if (group.serie) {
+    const choices = options.filter(value => value.includes(' ' + group.serie))
+    if (choices.length === 1) return choices[0]
+    return choices.find(value => value.toLowerCase().endsWith(' ' + suffix)) ?? ''
+  }
   return options.find(value => value.toLowerCase().endsWith(' ' + suffix)) ?? ''
 }
 
@@ -37,6 +42,10 @@ function referenceFor(subject) {
   const find = text => subjects.find(([name, aliases]) =>
     normalize(name) === normalize(text) || aliases.includes(normalize(text)))
   return find(subject.libelle) ?? find(subject.code)
+}
+
+export function isEPS(subject) {
+  return referenceFor(subject)?.[0] === 'EPS'
 }
 
 export function isFrench(subject) {
@@ -74,7 +83,7 @@ export function suggest(subject, level) {
 }
 
 export function weeklyMinutes(rows) {
-  return rows.reduce((sum, row) => sum + Number(row.minutes) + row.quinzaine / 2, 0)
+  return rows.reduce((sum, row) => sum + Number(row.minutes) + (row.quinzaine ?? 0) / 2, 0)
 }
 
 export function splitService(total, limit) {

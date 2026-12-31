@@ -55,14 +55,87 @@
     & select {font-size: 14px; padding-inline: 5px}
     & thead {position: absolute; clip-path: inset(50%)}
     & table, & tbody {display: block}
-    & tbody tr {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding-block: 14px}
+    & tbody tr {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding-block: 14px}
+    & tbody :is(th, td) {min-width: 0; overflow-wrap: anywhere}
+    & .teacher-form form {grid-template-columns: minmax(0, 1fr)}
+    & .teacher-form fieldset {min-width: 0}
+    & .teacher-form select {width: 100%; text-overflow: ellipsis}
     & th, & td {padding: 0}
   }
   @container (width < 400px) {
     & .directory-tools {grid-template-columns: 1fr}
+    & .teacher-form form > div:last-child button {flex: 1 1 auto}
   }
 }
 .workspace .teacher-form fieldset .action {
   height: auto; white-space: normal; overflow-wrap: anywhere;
   &[aria-pressed=true] {background: var(--soft); color: var(--accent); border-color: currentColor}
+}
+
+.workspace .directory.teachers {
+  --delete: #c52e37;
+  & article {padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px}
+  & article svg {width: 17px; height: 17px}
+  & article button:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px}
+  & .directory-tools {display: flex; flex-wrap: wrap; gap: 12px; padding: 16px}
+  & .directory-tools label {flex: 1 1 215px; max-width: 320px}
+  & .directory-tools :is(label, select) {border-radius: 8px; border-color: color-mix(in srgb, var(--muted) 16%, var(--line))}
+  & .directory-tools label:focus-within {outline-color: var(--accent)}
+  & .teacher-add, & .teacher-pages button, & .teacher-actions button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: 40px; min-height: 40px; border-radius: 7px;
+  }
+  & .teacher-add {margin-left: auto; padding: 0 16px; min-height: 44px; font-weight: 650}
+  & .teacher-add, & button[aria-current=page] {background: var(--blue); color: white}
+  & article > .my-3 {padding-inline: 16px; margin-block: 0 8px}
+  & table {border-collapse: collapse}
+  & thead {background: var(--bg); border-block: 1px solid var(--line)}
+  & thead th {font-size: 12px; text-transform: uppercase; font-weight: 600; letter-spacing: .025em}
+  & tbody tr + tr {border-color: var(--line)}
+  & tbody tr:hover {background: color-mix(in srgb, var(--bg) 65%, transparent)}
+  & tbody :is(th, td) {padding: 8px 16px; font-weight: 400; overflow-wrap: anywhere}
+  & tbody th {font-weight: 600}
+  & tbody small {font-size: 12px; margin-top: 2px}
+  & .avatar {width: 36px; height: 36px; background: var(--soft); color: var(--accent); font-size: 12px}
+  & .subject-edit {font-weight: 400; color: inherit; overflow-wrap: anywhere; max-width: 100%}
+  & .subject-edit:hover {text-decoration: underline; color: var(--accent)}
+  & .teacher-status {text-transform: capitalize}
+  & .account-status {border-radius: 4px; padding: 2px 9px; font-size: 12px; font-weight: 500}
+  & .account-status::before {width: 6px; height: 6px}
+  & .account-status[data-active=true] {background: var(--soft); color: var(--accent)}
+  & .teacher-actions {width: 152px}
+  & .teacher-actions div, & .teacher-pages > div {display: flex; align-items: center; justify-content: flex-end}
+  & .teacher-actions button {color: var(--accent)}
+
+  & .teacher-actions button:last-child {color: var(--delete)}
+  & .teacher-actions button:hover, & .teacher-pages button:enabled:not([aria-current]):hover {background: var(--bg)}
+  & .teacher-pages {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line)}
+  & .teacher-pages button:disabled {color: var(--muted); opacity: .65}
+  & .teacher-pages button span {padding-inline: 6px}
+  @container (width < 800px) {
+    & .directory-tools {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+    & .directory-tools label, & .teacher-add {grid-column: 1/-1; max-width: none; width: 100%}
+    & tbody tr {padding: 12px 16px; gap: 4px 8px; grid-template-columns: minmax(0,1fr) auto}
+    & tbody :is(th, td) {padding: 0}
+    & tbody th {grid-column: 1/-1; grid-row: 1}
+    & .teacher-email {grid-column: 1/-1; grid-row: 2; color: var(--muted)}
+    & .teacher-status {grid-row: 3; grid-column: 1}
+    & td:has(.account-status) {grid-column: 2; grid-row: 3; text-align: right}
+    & td:has(.subject-edit) {grid-column: 1/-1; grid-row: 4}
+    & .teacher-cycle {grid-column: 1; grid-row: 5}
+    & tbody td.teacher-actions {grid-column: 2; grid-row: 5; width: auto}
+    & .teacher-actions button, & .teacher-pages button {min-width: 44px; min-height: 44px}
+    & .teacher-pages button span {display: none}
+    & .teacher-pages {justify-content: center}
+  }
+}
+.workspace[data-dark=true] .directory.teachers {
+  --delete: #ff9599;
+}
+@container (width < 390px) {
+  .workspace .directory.teachers .directory-tools {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .workspace .directory.teachers .teacher-pages {padding-inline: 6px}
 }

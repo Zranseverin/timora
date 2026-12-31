@@ -1,6 +1,6 @@
-﻿import { columns, formatMinutes, levelFor, levels, subjects, suggest } from './weeklyHours'
+﻿import { columns, formatMinutes, levelFor, levels, subjects, suggest, weeklyMinutes } from './weeklyHours'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 export function HoursReference() {
   const dialog = useRef(null)
@@ -32,29 +32,41 @@ export function HoursReference() {
   </>
 }
 
+function ClassHours({ expanded, children }) {
+  const [initiallyOpen] = useState(expanded)
+  return <details open={initiallyOpen} className="border-b border-[var(--line)]"
+    onInvalidCapture={event => { event.currentTarget.open = true }}>
+    {children}
+  </details>
+}
+
 export default function WeeklyHours({ groups, subjects, rows, onChange, continuousHours }) {
   function patch(row, fields) {
     onChange(rows.map(r => r === row ? { ...r, ...fields } : r))
   }
   return <div className="weekly-hours min-w-0">
-    {!groups.length && <p>Sélectionnez les classes de cet enseignant.</p>}
+    {groups.some(group => subjects.some(subject => suggest(subject, levelFor(group)).scienceBlock)) &&
+      <details open={continuousHours === false}>
+        <summary>Sciences · 1 h 30 par matière</summary>
+        <p>Physique-Chimie et SVT se suivent sans pause. Affectez les deux enseignants à la même classe.</p>
+        {continuousHours === false && <div role="alert" className="plan-warning">
+          Aucun créneau continu de 3 h. <a href="#horaires">Vérifier les horaires</a>
+        </div>}
+      </details>}
     {groups.map(group => {
       const entries = rows.filter(r => r.classe_id === group.id)
       const level = levelFor(group) && levels[group.niveau]?.length === 1
         ? levelFor(group) : entries[0]?.serie ?? levelFor(group)
-      const scienceBlock = subjects.some(subject => suggest(subject, level).scienceBlock)
-      return <section key={group.id} className="my-3 rounded-xl border border-[var(--line)] p-3">
-        <b>{group.libelle}</b>
-        {scienceBlock ? <div className="my-2 rounded-lg bg-[var(--soft)] p-2">
-          <b>Sciences · 3 h consécutives</b>
-          <p>Physique-Chimie 1 h 30 et SVT 1 h 30, sans pause. Affectez chaque matière à son enseignant pour cette classe.</p>
-          {continuousHours === false && <div role="alert" className="plan-warning">
-            Aucun créneau continu de 3 h. <a href="#horaires">Vérifier les horaires</a>
-          </div>}
-        </div> : entries.some((row, i) => suggest(subjects[i], level).science) && level &&
-          <p className="my-2 rounded-lg bg-[var(--soft)] p-2">
-            Les séances de Physique-Chimie et de SVT sont indépendantes.
-          </p>}
+      const total = weeklyMinutes(entries)
+      const missing = !total || (!level && levels[group.niveau]?.length > 1) ||
+        entries.some((row, i) => {
+          const preset = suggest(subjects[i], level)
+          return row.minutes === '' || (preset.scienceBlock && (row.quinzaine || ![0, 90].includes(row.minutes))) ||
+            (preset.science && !preset.scienceBlock && (row.quinzaine === 90 || row.minutes === 90 ||
+              (['2nde A', '1re D'].includes(level) && row.minutes === preset.minutes - 30)))
+        })
+      return <ClassHours key={group.id} expanded={missing || subjects.length > 1}>
+        <summary>{group.libelle} · {missing ? 'À compléter' : formatMinutes(total) + ' / sem.'}</summary>
         {levels[group.niveau]?.length > 1 && <label>Niveau et série
           <select value={level} required onChange={e => onChange(rows.map(r => {
             if (r.classe_id !== group.id) return r
@@ -87,20 +99,11 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
           return <div key={row.matiere_id} className="mt-2 border-t border-[var(--line)] pt-2">
             <b>{subject.libelle}</b>
             {oldDuration && <p className="plan-warning">Ancien volume détecté. Vérifiez les heures et appliquez le tableau pour passer aux séances de 2 h.</p>}
-            <div className="grid grid-cols-2 gap-2">
-              <label>Heures / sem.
-                <input type="number" min="0" max="120" step="0.5" required value={row.minutes === '' ? '' : row.minutes / 60}
-                  onChange={e => patch(row, { minutes: e.target.value === '' ? '' : Number(e.target.value) * 60 })} />
-              </label>
-              <label>En plus / 15 jours
-                <select value={row.quinzaine} onChange={e => patch(row, { quinzaine: Number(e.target.value) })}>
-                  <option value="0">Aucun</option>
-                  {upperScience && row.quinzaine === 90 && <option disabled value="90">1 h 30 (ancien volume)</option>}
-                  {upperScience ? <option value="120">2 h</option> : <option value="90">1 h 30</option>}
-                </select>
-              </label>
-            </div>
-            {row.minutes !== '' && <small>{formatMinutes(row.minutes)} par semaine{row.quinzaine > 0 && ' + ' + formatMinutes(row.quinzaine) + ' par quinzaine'}</small>}
+            <label>Heures par semaine
+              <input type="number" min="0" max="120" step="0.5" required value={row.minutes === '' ? '' : row.minutes / 60}
+                onChange={e => patch(row, { minutes: e.target.value === '' ? '' : Number(e.target.value) * 60, quinzaine: 0 })} />
+            </label>
+            {row.quinzaine > 0 && <small>Le planning prévoit aussi {formatMinutes(row.quinzaine)} une semaine sur deux. Modifier les heures remplace ce rythme par un horaire fixe.</small>}
             {preset.sessions.length > 0 && row.minutes === preset.minutes && row.quinzaine === preset.quinzaine ?
               <div className="mt-2">
                 <small>Séances prévues par le tableau</small>
@@ -117,7 +120,7 @@ export default function WeeklyHours({ groups, subjects, rows, onChange, continuo
             </button>}
           </div>
         })}
-      </section>
+      </ClassHours>
     })}
   </div>
 }

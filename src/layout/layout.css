@@ -25,7 +25,14 @@
   & button:enabled:hover, & a:hover {filter: brightness(.94)}
   & svg {width: 20px; height: 20px; flex: none; stroke-width: 1.85}
   & aside {position: sticky; top: 0; height: 100dvh}
-  & dialog {height: 100dvh; max-height: none; width: min(290px, 94vw); margin: 0}
+  & > dialog {height: 100dvh; max-height: none; width: min(290px, 94vw); margin: 0}
+  & main dialog {max-height: 92dvh; overflow: auto; overscroll-behavior: contain}
+  & main, & main article, & main fieldset, & main :is(input,select,textarea) {min-width: 0}
+  & main {overflow-wrap: anywhere}
+  & main :is(input,select,textarea,.action) {max-width: 100%}
+  & main .action {white-space: normal; text-align: center}
+  & main :focus-visible {scroll-margin-block: 90px 16px}
+  & .topbar .profile-trigger {flex-shrink: 0; max-width: 240px}
   & dialog::backdrop {background: #100c3977}
   & nav {
     background: linear-gradient(165deg, #230bb4, #140861);
@@ -162,10 +169,24 @@
   }
   @media (width < 640px) {
     & .topbar {height: 62px; gap: 8px}
+    & .topbar .profile-trigger {min-width: auto}
+    & main {padding: 12px 12px max(20px, env(safe-area-inset-bottom))}
+    & article {padding: 14px; border-radius: 14px}
+    & main .action {font-size: 14px; padding-inline: 12px}
+    & main :is(input,select,textarea):not([type=checkbox]) {font-size: 16px}
     & h1 {font-size: 25px}
     & h1 + p {font-size: 14px}
     & [popover] {top: 70px; max-height: calc(100dvh - 82px)}
     & [id] {scroll-margin-top: 76px}
+  }
+  @media (width < 380px) {
+    & .topbar {padding-inline: 8px; gap: 5px}
+    & .stats article {padding: 10px}
+    & .charts .bar {font-size: 12px; min-width: 0}
+  }
+  @media (height < 480px) and (width < 1024px) {
+    & .topbar {position: static; height: 56px}
+    & [popover] {top: 10px; max-height: calc(100dvh - 20px)}
   }
   @media (width < 1280px) { & .topbar .sample {display: none} }
   @media (width >= 1280px) { & .tags .sample {display: none} }
